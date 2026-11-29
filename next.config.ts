@@ -11,6 +11,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The host hands its environment variables to the build only, so these two are written into the server code at
+  // build time. Only src/app/api/hanuman/route.ts (server-side) reads them; they never reach the browser.
+  env: {
+    HANUMAN_URL: process.env.HANUMAN_URL ?? '',
+    HANUMAN_WEB_KEY: process.env.HANUMAN_WEB_KEY ?? '',
+  },
   async headers() {
     // shortcut: no Content-Security-Policy yet (GA, maps, inline JSON-LD need a tested allow-list), add one after testing.
     return [{ source: '/:path*', headers: securityHeaders }];
