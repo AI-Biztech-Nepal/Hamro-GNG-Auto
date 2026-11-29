@@ -134,6 +134,16 @@ export function BikeCard({ vehicle, badge, isPriority = false, keepRatio = false
             View Details <ArrowRight className="h-4 w-4" />
           </Link>
           {!isSold && (
+            // opens the Hanuman chat (components/chat/HanumanChat) asking about this bike
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('hanuman:ask', { detail: { id: vehicle.id, title: vehicle.title } }))}
+              className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-background text-sm font-bold text-foreground shadow-sm transition-colors hover:border-brand hover:text-brand"
+            >
+              <img src="/hanuman.png" alt="" loading="lazy" className="h-6 w-6 rounded-full bg-white object-cover" /> Ask Hanuman
+            </button>
+          )}
+          {!isSold && (
             <div className="grid grid-cols-2 gap-2">
               <a
                 href={`https://wa.me/${CONTACT_INFO.whatsapp}?text=${whatsappMessage}`}
