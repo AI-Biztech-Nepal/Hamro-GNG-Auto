@@ -8,8 +8,10 @@ import { clientIp, rateLimited } from '@/lib/rate-limit';
  *   POST { visitor, text }           -> Hanuman's reply: text, bike cards and photos
  *   POST { visitor, after, poll: 1 } -> replies a person wrote from the portal since message `after`
  */
-// Read on every request (like AUTH_SECRET): the host supplies these at run time, not at build time.
-const hanumanUrl = () => (process.env.HANUMAN_URL || '').trim().replace(/\/$/, '');
+// Hanuman's public address (not a secret). HANUMAN_URL overrides it. Hanuman accepts this site's server by its own
+// address; HANUMAN_WEB_KEY, when the host provides it, is sent as well.
+const DEFAULT_HANUMAN_URL = 'https://ais-mac-mini.tail8afa73.ts.net:8443';
+const hanumanUrl = () => (process.env.HANUMAN_URL || DEFAULT_HANUMAN_URL).trim().replace(/\/$/, '');
 const hanumanKey = () => (process.env.HANUMAN_WEB_KEY || '').trim();
 export const dynamic = 'force-dynamic';
 const SITE = 'hamroauto.com.np';
@@ -23,13 +25,13 @@ const schema = z.object({
 
 /** Whether the chat button should show: only when this server can reach Hanuman. */
 export async function GET() {
-  return NextResponse.json({ ready: Boolean(hanumanUrl() && hanumanKey()) }, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json({ ready: Boolean(hanumanUrl()) }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(request: NextRequest) {
   const HANUMAN_URL = hanumanUrl();
   const HANUMAN_WEB_KEY = hanumanKey();
-  if (!HANUMAN_URL || !HANUMAN_WEB_KEY) return NextResponse.json({ error: 'chat is not set up' }, { status: 503 });
+  if (!HANUMAN_URL) return NextResponse.json({ error: 'chat is not set up' }, { status: 503 });
   const ip = clientIp(request);
   let body;
   try {
@@ -45,7 +47,7 @@ export async function POST(request: NextRequest) {
   try {
     const res = await fetch(`${HANUMAN_URL}/web/${poll ? 'replies' : 'chat'}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Web-Key': HANUMAN_WEB_KEY, 'X-Visitor-IP': ip },
+      headers: { 'Content-Type': 'application/json', 'X-Visitor-IP': ip, ...(HANUMAN_WEB_KEY ? { 'X-Web-Key': HANUMAN_WEB_KEY } : {}) },
       body: JSON.stringify(poll ? { site: SITE, visitor, after: after ?? 0 } : { site: SITE, visitor, text }),
       signal: AbortSignal.timeout(poll ? 10_000 : 45_000),
       cache: 'no-store',
