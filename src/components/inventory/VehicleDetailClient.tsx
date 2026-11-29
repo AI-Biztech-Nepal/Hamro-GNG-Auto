@@ -262,6 +262,16 @@ export function VehicleDetailClient({ vehicle }: { vehicle: Vehicle }) {
                   <WhatsAppIcon className="w-5 h-5" /> WhatsApp
                 </a>
               </Button>
+              <Button
+                variant="outline"
+                className="col-span-2 h-12 text-base font-semibold gap-2"
+                onClick={() =>
+                  window.dispatchEvent(new CustomEvent('hanuman:ask', { detail: { id: vehicle.id, title: vehicle.title } }))
+                }
+              >
+                <img src="/hanuman.png" alt="" className="h-7 w-7 rounded-full bg-white object-cover" />
+                Ask Hanuman about this bike
+              </Button>
             </div>
           )}
 

@@ -1,16 +1,21 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MessageCircle, Send, X } from 'lucide-react';
+import { MessageCircle, Mic, Send, Square, X } from 'lucide-react';
 
 /**
  * The floating "Ask Hanuman" button. Hanuman is the same AI assistant that answers the Facebook page: stock,
  * prices, photos and showroom questions, in Nepali or English. Messages go through /api/hanuman (the key stays
  * on the server). The conversation is kept in this browser so a reload does not lose it.
+ *
+ * Customers can also speak (the mic button: Hanuman hears it and answers in text and in Sagar's voice), and ask about
+ * one bike: the "Ask Hanuman" button on a bike page (event "hanuman:ask") or on a card in the chat.
  */
 
-type Card = { title: string; subtitle?: string; image_url?: string; buttons?: { url: string; title: string }[] };
-type Msg = { from: 'me' | 'bot'; text?: string; cards?: Card[]; image?: string };
+type Card = { id?: string; title: string; subtitle?: string; image_url?: string; buttons?: { url: string; title: string }[] };
+type Msg = { from: 'me' | 'bot'; text?: string; cards?: Card[]; image?: string; audio?: string; voice?: boolean };
+type Ask = { text?: string; bike?: string; audio?: string };
+const MAX_RECORD_S = 60;
 
 const STORE = 'hanuman-chat-v1';
 const GREETING: Msg = {
@@ -37,7 +42,9 @@ function load(): { visitor: string; msgs: Msg[]; last: number } {
 
 function save(state: { visitor: string; msgs: Msg[]; last: number }) {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ ...state, msgs: state.msgs.slice(-60) }));
+    // a spoken reply is kept as words only: the recording would not fit in the browser's storage
+    const msgs = state.msgs.filter((m) => !m.audio).slice(-60);
+    localStorage.setItem(STORE, JSON.stringify({ ...state, msgs }));
   } catch {}
 }
 
@@ -75,12 +82,18 @@ export function HanumanChat() {
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState(false);
   const [enabled, setEnabled] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [busyText, setBusyText] = useState('');
+  const recorder = useRef<MediaRecorder | null>(null);
+  const visitorRef = useRef('');
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const s = load();
     setVisitor(s.visitor);
+    visitorRef.current = s.visitor;
     setMsgs(s.msgs);
     setLast(s.last);
     setReady(true);
@@ -129,43 +142,128 @@ export function HanumanChat() {
     return () => clearInterval(id);
   }, [open, visitor, last]);
 
-  const send = useCallback(
-    async (say: string) => {
-      const q = say.trim();
-      if (!q || busy || !visitor) return;
-      setText('');
-      setMsgs((m) => [...m, { from: 'me', text: q }]);
-      setBusy(true);
-      try {
-        const res = await fetch('/api/hanuman', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ visitor, text: q }),
-        });
-        if (res.status === 429) throw new Error('slow');
-        if (!res.ok) throw new Error('down');
-        const data = await res.json();
-        const out: Msg[] = (data.messages || []).map((m: { text?: string; cards?: Card[]; image?: string }) => ({ from: 'bot', ...m }));
+  const ask = useCallback(async (payload: Ask, mine: Msg) => {
+    const who = visitorRef.current;
+    if (!who) return;
+    setMsgs((m) => [...m, mine]);
+    setBusy(true);
+    setBusyText(payload.audio ? 'सुन्दै र जवाफ तयार गर्दै…' : '');
+    try {
+      const res = await fetch('/api/hanuman', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visitor: who, ...payload }),
+      });
+      if (res.status === 429) throw new Error('slow');
+      if (!res.ok) throw new Error('down');
+      const data = await res.json();
+      const got: (Msg & { heard?: string })[] = data.messages || [];
+      const heard = got.find((m) => typeof m.heard === 'string')?.heard;
+      const out: Msg[] = got.filter((m) => m.heard === undefined).map((m) => ({ ...m, from: 'bot' as const }));
+      setMsgs((m) => {
+        const next = [...m];
+        if (payload.audio) {
+          const i = next.map((x) => x.from === 'me' && x.voice).lastIndexOf(true);
+          if (i >= 0) next[i] = { ...next[i], text: heard ? `🎤 ${heard}` : '🎤 (आवाज बुझिएन)' };
+        }
         const fallback: Msg[] = [{ from: 'bot', text: 'हाम्रो साथीले चाँडै जवाफ दिनुहुनेछ।' }];
-        setMsgs((m) => [...m, ...(out.length ? out : fallback)]);
-        if (data.last) setLast(Number(data.last));
-      } catch (e) {
-        const slow = e instanceof Error && e.message === 'slow';
-        setMsgs((m) => [
-          ...m,
-          {
-            from: 'bot',
-            text: slow
-              ? 'धेरै सन्देश आयो, एकछिन पर्खेर फेरि लेख्नुहोस्।'
-              : 'माफ गर्नुहोस्, अहिले जवाफ दिन सकिएन। कृपया 9860087161 मा फोन गर्नुहोस् वा केही बेरपछि फेरि लेख्नुहोस्।',
-          },
-        ]);
-      } finally {
-        setBusy(false);
-      }
+        return [...next, ...(out.length ? out : fallback)];
+      });
+      const voice = out.find((m) => m.audio)?.audio;
+      if (voice) new Audio(voice).play().catch(() => {});      // the browser may block it: the player stays in the chat
+      if (data.last) setLast(Number(data.last));
+    } catch (e) {
+      const slow = e instanceof Error && e.message === 'slow';
+      setMsgs((m) => [
+        ...m,
+        {
+          from: 'bot',
+          text: slow
+            ? 'धेरै सन्देश आयो, एकछिन पर्खेर फेरि लेख्नुहोस्।'
+            : 'माफ गर्नुहोस्, अहिले जवाफ दिन सकिएन। कृपया 9860087161 मा फोन गर्नुहोस् वा केही बेरपछि फेरि लेख्नुहोस्।',
+        },
+      ]);
+    } finally {
+      setBusy(false);
+      setBusyText('');
+    }
+  }, []);
+
+  const send = useCallback(
+    (say: string) => {
+      const q = say.trim();
+      if (!q || busy) return;
+      setText('');
+      ask({ text: q }, { from: 'me', text: q });
     },
-    [busy, visitor],
+    [ask, busy],
   );
+
+  const askAbout = useCallback(
+    (id: string, title: string) => {
+      if (busy) return;
+      setOpen(true);
+      ask({ bike: id }, { from: 'me', text: `${title} को पूरा विवरण चाहियो` });
+    },
+    [ask, busy],
+  );
+
+  // the "Ask Hanuman about this bike" button on a bike's page
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ id: string; title: string }>).detail;
+      if (d?.id) askAbout(d.id, d.title || 'यो बाइक');
+    };
+    window.addEventListener('hanuman:ask', on);
+    return () => window.removeEventListener('hanuman:ask', on);
+  }, [askAbout]);
+
+  // the mic: tap to start, tap again (or after a minute) to send
+  const toggleRecording = useCallback(async () => {
+    if (recording) {
+      recorder.current?.stop();
+      return;
+    }
+    if (busy) return;
+    if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setMsgs((m) => [...m, { from: 'bot', text: 'यो ब्राउजरमा आवाज रेकर्ड हुँदैन। कृपया लेखेर पठाउनुहोस्।' }]);
+      return;
+    }
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setMsgs((m) => [...m, { from: 'bot', text: 'माइक्रोफोन चलाउन अनुमति चाहिन्छ। ब्राउजरमा "Allow" थिच्नुहोस्, वा लेखेर पठाउनुहोस्।' }]);
+      return;
+    }
+    const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((t) => MediaRecorder.isTypeSupported?.(t));
+    const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    const chunks: Blob[] = [];
+    const started = Date.now();
+    const tick = setInterval(() => {
+      const s = Math.floor((Date.now() - started) / 1000);
+      setSeconds(s);
+      if (s >= MAX_RECORD_S && rec.state === 'recording') rec.stop();
+    }, 250);
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      clearInterval(tick);
+      stream.getTracks().forEach((t) => t.stop());
+      setRecording(false);
+      setSeconds(0);
+      const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+      if (Date.now() - started < 800 || blob.size < 1000) return;      // a tap, not a message
+      const b64 = await new Promise<string>((ok) => {
+        const r = new FileReader();
+        r.onload = () => ok(String(r.result).split(',')[1] || '');
+        r.readAsDataURL(blob);
+      });
+      ask({ audio: b64 }, { from: 'me', text: '🎤 आवाज सन्देश…', voice: true });
+    };
+    recorder.current = rec;
+    rec.start();
+    setRecording(true);
+  }, [ask, busy, recording]);
 
   const fresh = msgs.length <= 1;
   if (!enabled) return null;                          // not set up on this server: no button at all
@@ -196,29 +294,44 @@ export function HanumanChat() {
                   {m.cards.map((c, j) => {
                     const url = c.buttons?.[0]?.url;
                     return (
-                      <a
-                        key={j}
-                        href={url || '#'}
-                        className="w-52 shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-background hover:shadow-md"
-                      >
-                        {c.image_url ? (
-                          <img src={c.image_url} alt={c.title} loading="lazy" className="h-32 w-full object-cover" />
-                        ) : (
-                          <div className="flex h-32 w-full items-center justify-center bg-muted">
-                            <img src="/logo.png" alt="" className="h-12 opacity-40" />
+                      <div key={j} className="flex w-52 shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border bg-background">
+                        <a href={url || '#'} className="block hover:opacity-90">
+                          {c.image_url ? (
+                            <img src={c.image_url} alt={c.title} loading="lazy" className="h-32 w-full object-cover" />
+                          ) : (
+                            <div className="flex h-32 w-full items-center justify-center bg-muted">
+                              <img src="/logo.png" alt="" className="h-12 opacity-40" />
+                            </div>
+                          )}
+                          <div className="p-2.5 pb-1">
+                            <p className="line-clamp-2 font-medium leading-snug">{c.title}</p>
+                            {c.subtitle && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.subtitle}</p>}
                           </div>
-                        )}
-                        <div className="p-2.5">
-                          <p className="line-clamp-2 font-medium leading-snug">{c.title}</p>
-                          {c.subtitle && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.subtitle}</p>}
-                          {url && <p className="mt-2 text-xs font-semibold">विवरण हेर्नुहोस् →</p>}
+                        </a>
+                        <div className="mt-auto flex gap-1.5 p-2.5 pt-1.5">
+                          {c.id && (
+                            <button
+                              onClick={() => askAbout(c.id!, c.title)}
+                              disabled={busy}
+                              className="flex-1 rounded-full bg-primary px-2 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-40"
+                            >
+                              पूरा विवरण
+                            </button>
+                          )}
+                          {url && (
+                            <a href={url} className="flex-1 rounded-full border border-border px-2 py-1.5 text-center text-xs font-semibold hover:bg-accent">
+                              हेर्नुहोस् →
+                            </a>
+                          )}
                         </div>
-                      </a>
+                      </div>
                     );
                   })}
                 </div>
               ) : m.image ? (
                 <img key={i} src={m.image} alt="" loading="lazy" className="max-h-64 rounded-xl border border-border" />
+              ) : m.audio ? (
+                <audio key={i} controls src={m.audio} className="h-10 w-[85%]" />
               ) : (
                 <div key={i} className={`flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}`}>
                   <p
@@ -234,6 +347,7 @@ export function HanumanChat() {
             {busy && (
               <div className="flex">
                 <p className="rounded-2xl rounded-bl-sm border border-border bg-background px-3.5 py-2 text-muted-foreground">
+                  {busyText && <span className="mr-2 text-xs">{busyText}</span>}
                   <span className="inline-flex gap-1">
                     <span className="animate-bounce">•</span>
                     <span className="animate-bounce [animation-delay:150ms]">•</span>
@@ -260,6 +374,16 @@ export function HanumanChat() {
             }}
             className="flex items-center gap-2 border-t border-border bg-background p-2"
           >
+            {recording ? (
+              <button
+                type="button"
+                onClick={toggleRecording}
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-red-300 bg-red-50 px-4 py-2.5 text-sm text-red-700"
+              >
+                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-600" />
+                रेकर्ड हुँदैछ 0:{String(seconds).padStart(2, '0')} · पठाउन थिच्नुहोस्
+              </button>
+            ) : (
             <input
               ref={inputRef}
               value={text}
@@ -269,9 +393,24 @@ export function HanumanChat() {
               aria-label="Your message"
               className="min-w-0 flex-1 rounded-full border border-input bg-background px-4 py-2.5 text-sm outline-none focus:border-ring"
             />
+            )}
+            {!text.trim() && (
+              <button
+                type="button"
+                onClick={toggleRecording}
+                disabled={busy && !recording}
+                aria-label={recording ? 'Stop and send' : 'Speak'}
+                title={recording ? 'पठाउन थिच्नुहोस्' : 'बोलेर सोध्नुहोस्'}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full disabled:opacity-40 ${
+                  recording ? 'bg-red-600 text-white' : 'border border-border bg-background hover:bg-accent'
+                }`}
+              >
+                {recording ? <Square className="h-4 w-4" /> : <Mic className="h-5 w-5" />}
+              </button>
+            )}
             <button
               type="submit"
-              disabled={busy || !text.trim()}
+              disabled={busy || !text.trim() || recording}
               aria-label="Send"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-40"
             >

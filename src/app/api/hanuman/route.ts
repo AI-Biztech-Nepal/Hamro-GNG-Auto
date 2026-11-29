@@ -19,6 +19,9 @@ const SITE = 'hamroauto.com.np';
 const schema = z.object({
   visitor: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
   text: z.string().trim().min(1).max(500).optional(),
+  bike: z.string().regex(/^[A-Za-z0-9-]{1,64}$/).optional(),
+  // a voice message: base64 of the recording, up to about 2 MB (a minute of speech is far less)
+  audio: z.string().max(2_800_000).regex(/^[A-Za-z0-9+/=]+$/).optional(),
   after: z.number().int().min(0).optional(),
   poll: z.literal(1).optional(),
 });
@@ -35,12 +38,16 @@ export async function POST(request: NextRequest) {
   const ip = clientIp(request);
   let body;
   try {
-    body = schema.safeParse(JSON.parse(await request.text()));
+    const raw = await request.text();
+    if (raw.length > 3_000_000) return new NextResponse(null, { status: 413 });
+    body = schema.safeParse(JSON.parse(raw));
   } catch {
     return new NextResponse(null, { status: 400 });
   }
-  if (!body.success || (!body.data.poll && !body.data.text)) return new NextResponse(null, { status: 400 });
-  const { visitor, text, after, poll } = body.data;
+  if (!body.success || (!body.data.poll && !body.data.text && !body.data.bike && !body.data.audio)) {
+    return new NextResponse(null, { status: 400 });
+  }
+  const { visitor, text, after, poll, bike, audio } = body.data;
   if (rateLimited(`hanuman:${poll ? 'poll' : 'chat'}:${ip}`, poll ? 60 : 30, 10 * 60_000)) {
     return NextResponse.json({ error: 'too many messages' }, { status: 429 });
   }
@@ -48,8 +55,9 @@ export async function POST(request: NextRequest) {
     const res = await fetch(`${HANUMAN_URL}/web/${poll ? 'replies' : 'chat'}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Visitor-IP': ip, ...(HANUMAN_WEB_KEY ? { 'X-Web-Key': HANUMAN_WEB_KEY } : {}) },
-      body: JSON.stringify(poll ? { site: SITE, visitor, after: after ?? 0 } : { site: SITE, visitor, text }),
-      signal: AbortSignal.timeout(poll ? 10_000 : 45_000),
+      body: JSON.stringify(poll ? { site: SITE, visitor, after: after ?? 0 } : { site: SITE, visitor, text, bike, audio }),
+      // a spoken reply is made in Sagar's voice before it comes back: allow it time
+      signal: AbortSignal.timeout(poll ? 10_000 : audio ? 90_000 : 45_000),
       cache: 'no-store',
     });
     if (!res.ok) return NextResponse.json({ error: 'busy' }, { status: res.status === 429 ? 429 : 502 });
