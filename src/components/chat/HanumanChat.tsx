@@ -49,7 +49,13 @@ function Linked({ text }: { text: string }) {
       {parts.map((p, i) =>
         /^https?:\/\//.test(p) ? (
           <a key={i} href={p} className="underline underline-offset-2 break-all" {...(p.includes('hamroauto.com.np') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
-            {p.includes('/inventory/') ? 'यो बाइक हेर्नुहोस् →' : /\/inventory\/?$/.test(p) ? 'सबै बाइक हेर्नुहोस् →' : p.replace(/^https?:\/\//, '')}
+            {p.includes('/inventory/')
+              ? 'यो बाइक हेर्नुहोस् →'
+              : /\/inventory\/?$/.test(p)
+                ? 'सबै बाइक हेर्नुहोस् →'
+                : /maps\.app\.goo\.gl|google\.[a-z.]+\/maps/.test(p)
+                  ? 'नक्सा खोल्नुहोस् →'
+                  : p.replace(/^https?:\/\//, '')}
           </a>
         ) : (
           <span key={i}>{p}</span>
