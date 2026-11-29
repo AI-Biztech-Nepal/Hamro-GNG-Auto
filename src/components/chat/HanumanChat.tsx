@@ -1,0 +1,307 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { MessageCircle, Send, X } from 'lucide-react';
+
+/**
+ * The floating "Ask Hanuman" button. Hanuman is the same AI assistant that answers the Facebook page: stock,
+ * prices, photos and showroom questions, in Nepali or English. Messages go through /api/hanuman (the key stays
+ * on the server). The conversation is kept in this browser so a reload does not lose it.
+ */
+
+type Card = { title: string; subtitle?: string; image_url?: string; buttons?: { url: string; title: string }[] };
+type Msg = { from: 'me' | 'bot'; text?: string; cards?: Card[]; image?: string };
+
+const STORE = 'hanuman-chat-v1';
+const GREETING: Msg = {
+  from: 'bot',
+  text: 'नमस्ते! 🙏 म Hanuman, G&G Auto को AI सहायक। कुन बाइक वा स्कुटर खोज्दै हुनुहुन्छ? बजेट भन्नुभयो भने छानेर देखाउँछु।',
+};
+const SUGGESTIONS = ['1 लाखमुनि स्कुटर', 'Bullet छ?', 'सोरुम कहाँ छ?', 'मेरो बाइक बेच्नु छ'];
+
+function newVisitor() {
+  const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+  return 'v-' + id.replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+}
+
+function load(): { visitor: string; msgs: Msg[]; last: number } {
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (typeof s.visitor === 'string' && Array.isArray(s.msgs)) return { visitor: s.visitor, msgs: s.msgs.slice(-60), last: Number(s.last) || 0 };
+    }
+  } catch {}
+  return { visitor: newVisitor(), msgs: [GREETING], last: 0 };
+}
+
+function save(state: { visitor: string; msgs: Msg[]; last: number }) {
+  try {
+    localStorage.setItem(STORE, JSON.stringify({ ...state, msgs: state.msgs.slice(-60) }));
+  } catch {}
+}
+
+/** Text with its web links made clickable (links to this site open in the same tab). */
+function Linked({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s]+)/g);
+  return (
+    <>
+      {parts.map((p, i) =>
+        /^https?:\/\//.test(p) ? (
+          <a key={i} href={p} className="underline underline-offset-2 break-all" {...(p.includes('hamroauto.com.np') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
+            {p.includes('/inventory/') ? 'यो बाइक हेर्नुहोस् →' : /\/inventory\/?$/.test(p) ? 'सबै बाइक हेर्नुहोस् →' : p.replace(/^https?:\/\//, '')}
+          </a>
+        ) : (
+          <span key={i}>{p}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+export function HanumanChat() {
+  const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [visitor, setVisitor] = useState('');
+  const [msgs, setMsgs] = useState<Msg[]>([GREETING]);
+  const [last, setLast] = useState(0);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [hint, setHint] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const s = load();
+    setVisitor(s.visitor);
+    setMsgs(s.msgs);
+    setLast(s.last);
+    setReady(true);
+    fetch('/api/hanuman')
+      .then((r) => r.json())
+      .then((d) => setEnabled(Boolean(d.ready)))
+      .catch(() => setEnabled(false));
+    const t = setTimeout(() => setHint(true), 6000);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (ready) save({ visitor, msgs, last });
+  }, [ready, visitor, msgs, last]);
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
+  }, [msgs, busy, open]);
+
+  useEffect(() => {
+    if (open) {
+      setHint(false);
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
+  }, [open]);
+
+  // A person may answer from the office: look for their replies while the chat is open.
+  useEffect(() => {
+    if (!open || !visitor || last === 0) return;
+    const id = setInterval(async () => {
+      try {
+        const res = await fetch('/api/hanuman', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ visitor, after: last, poll: 1 }),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const got: { id: number; text: string }[] = data.messages || [];
+        if (got.length) {
+          setMsgs((m) => [...m, ...got.map((g) => ({ from: 'bot' as const, text: g.text }))]);
+          setLast(Math.max(...got.map((g) => g.id)));
+        }
+      } catch {}
+    }, 20_000);
+    return () => clearInterval(id);
+  }, [open, visitor, last]);
+
+  const send = useCallback(
+    async (say: string) => {
+      const q = say.trim();
+      if (!q || busy || !visitor) return;
+      setText('');
+      setMsgs((m) => [...m, { from: 'me', text: q }]);
+      setBusy(true);
+      try {
+        const res = await fetch('/api/hanuman', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ visitor, text: q }),
+        });
+        if (res.status === 429) throw new Error('slow');
+        if (!res.ok) throw new Error('down');
+        const data = await res.json();
+        const out: Msg[] = (data.messages || []).map((m: { text?: string; cards?: Card[]; image?: string }) => ({ from: 'bot', ...m }));
+        const fallback: Msg[] = [{ from: 'bot', text: 'हाम्रो साथीले चाँडै जवाफ दिनुहुनेछ।' }];
+        setMsgs((m) => [...m, ...(out.length ? out : fallback)]);
+        if (data.last) setLast(Number(data.last));
+      } catch (e) {
+        const slow = e instanceof Error && e.message === 'slow';
+        setMsgs((m) => [
+          ...m,
+          {
+            from: 'bot',
+            text: slow
+              ? 'धेरै सन्देश आयो, एकछिन पर्खेर फेरि लेख्नुहोस्।'
+              : 'माफ गर्नुहोस्, अहिले जवाफ दिन सकिएन। कृपया 9860087161 मा फोन गर्नुहोस् वा केही बेरपछि फेरि लेख्नुहोस्।',
+          },
+        ]);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, visitor],
+  );
+
+  const fresh = msgs.length <= 1;
+  if (!enabled) return null;                          // not set up on this server: no button at all
+
+  return (
+    <div className="fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-3 print:hidden">
+      {open && (
+        <section
+          aria-label="Hanuman chat"
+          className="flex flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl
+                     w-[calc(100vw-2rem)] h-[min(600px,calc(100dvh-6.5rem))] sm:w-[380px]"
+        >
+          <header className="flex items-center gap-3 bg-primary px-4 py-3 text-primary-foreground">
+            <img src="/hanuman.png" alt="" className="h-9 w-9 rounded-full bg-white object-cover" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold leading-tight">Hanuman</p>
+              <p className="text-xs opacity-80">G&amp;G Auto को AI सहायक · नेपाली वा English</p>
+            </div>
+            <button onClick={() => setOpen(false)} aria-label="Close chat" className="rounded-full p-1.5 hover:bg-white/15">
+              <X className="h-5 w-5" />
+            </button>
+          </header>
+
+          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-muted/40 px-3 py-4 text-sm">
+            {msgs.map((m, i) =>
+              m.cards ? (
+                <div key={i} className="-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-1">
+                  {m.cards.map((c, j) => {
+                    const url = c.buttons?.[0]?.url;
+                    return (
+                      <a
+                        key={j}
+                        href={url || '#'}
+                        className="w-52 shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-background hover:shadow-md"
+                      >
+                        {c.image_url ? (
+                          <img src={c.image_url} alt={c.title} loading="lazy" className="h-32 w-full object-cover" />
+                        ) : (
+                          <div className="flex h-32 w-full items-center justify-center bg-muted">
+                            <img src="/logo.png" alt="" className="h-12 opacity-40" />
+                          </div>
+                        )}
+                        <div className="p-2.5">
+                          <p className="line-clamp-2 font-medium leading-snug">{c.title}</p>
+                          {c.subtitle && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.subtitle}</p>}
+                          {url && <p className="mt-2 text-xs font-semibold">विवरण हेर्नुहोस् →</p>}
+                        </div>
+                      </a>
+                    );
+                  })}
+                </div>
+              ) : m.image ? (
+                <img key={i} src={m.image} alt="" loading="lazy" className="max-h-64 rounded-xl border border-border" />
+              ) : (
+                <div key={i} className={`flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}`}>
+                  <p
+                    className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2 leading-relaxed ${
+                      m.from === 'me' ? 'rounded-br-sm bg-primary text-primary-foreground' : 'rounded-bl-sm border border-border bg-background'
+                    }`}
+                  >
+                    <Linked text={m.text || ''} />
+                  </p>
+                </div>
+              ),
+            )}
+            {busy && (
+              <div className="flex">
+                <p className="rounded-2xl rounded-bl-sm border border-border bg-background px-3.5 py-2 text-muted-foreground">
+                  <span className="inline-flex gap-1">
+                    <span className="animate-bounce">•</span>
+                    <span className="animate-bounce [animation-delay:150ms]">•</span>
+                    <span className="animate-bounce [animation-delay:300ms]">•</span>
+                  </span>
+                </p>
+              </div>
+            )}
+            {fresh && !busy && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {SUGGESTIONS.map((s) => (
+                  <button key={s} onClick={() => send(s)} className="rounded-full border border-border bg-background px-3 py-1.5 text-xs hover:bg-accent">
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(text);
+            }}
+            className="flex items-center gap-2 border-t border-border bg-background p-2"
+          >
+            <input
+              ref={inputRef}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={500}
+              placeholder="यहाँ लेख्नुहोस्… (Type here)"
+              aria-label="Your message"
+              className="min-w-0 flex-1 rounded-full border border-input bg-background px-4 py-2.5 text-sm outline-none focus:border-ring"
+            />
+            <button
+              type="submit"
+              disabled={busy || !text.trim()}
+              aria-label="Send"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-40"
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          </form>
+          <p className="bg-background pb-2 text-center text-[10px] text-muted-foreground">AI ले जवाफ दिन्छ · मूल्य र उपलब्धता सोरुममा पक्का गर्नुहोस्</p>
+        </section>
+      )}
+
+      {!open && hint && (
+        <button
+          onClick={() => setOpen(true)}
+          className="max-w-[230px] rounded-2xl rounded-br-sm border border-border bg-background px-3.5 py-2 text-left text-sm shadow-lg"
+        >
+          बाइक खोज्दै हुनुहुन्छ? मलाई सोध्नुहोस् 👋
+        </button>
+      )}
+
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-label={open ? 'Close chat' : 'Chat with Hanuman'}
+        title="Hanuman सँग कुरा गर्नुहोस्"
+        className="group relative flex h-16 w-16 items-center justify-center rounded-full bg-primary shadow-xl ring-4 ring-background transition-transform hover:scale-105"
+      >
+        {open ? (
+          <X className="h-7 w-7 text-primary-foreground" />
+        ) : (
+          <>
+            <img src="/hanuman.png" alt="Hanuman" className="h-14 w-14 rounded-full bg-white object-cover" />
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 ring-2 ring-background">
+              <MessageCircle className="h-3 w-3 text-white" />
+            </span>
+          </>
+        )}
+      </button>
+    </div>
+  );
+}

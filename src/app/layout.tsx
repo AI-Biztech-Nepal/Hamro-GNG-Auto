@@ -7,6 +7,7 @@ import { TransitionProvider } from '@/components/layout/TransitionProvider';
 import { OfferPopup } from '@/components/offers/OfferPopup';
 import { VisitBeacon } from '@/components/analytics/VisitBeacon';
 import { ContactGate } from '@/components/contact/ContactGate';
+import { HanumanChat } from '@/components/chat/HanumanChat';
 import { AuthGate } from '@/components/auth/AuthGate';
 import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics';
 import { fetchSettings, type SiteSettings } from '@/lib/inventory-api';
@@ -159,6 +160,7 @@ export default async function RootLayout({
         <OfferPopup />
         <VisitBeacon />
         <ContactGate />
+        <HanumanChat />
         <AuthGate />
         <GoogleAnalytics />
         <Toaster />
