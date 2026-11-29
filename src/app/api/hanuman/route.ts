@@ -8,8 +8,10 @@ import { clientIp, rateLimited } from '@/lib/rate-limit';
  *   POST { visitor, text }           -> Hanuman's reply: text, bike cards and photos
  *   POST { visitor, after, poll: 1 } -> replies a person wrote from the portal since message `after`
  */
-const HANUMAN_URL = (process.env.HANUMAN_URL || '').replace(/\/$/, '');
-const HANUMAN_WEB_KEY = process.env.HANUMAN_WEB_KEY || '';
+// Read on every request (like AUTH_SECRET): the host supplies these at run time, not at build time.
+const hanumanUrl = () => (process.env.HANUMAN_URL || '').trim().replace(/\/$/, '');
+const hanumanKey = () => (process.env.HANUMAN_WEB_KEY || '').trim();
+export const dynamic = 'force-dynamic';
 const SITE = 'hamroauto.com.np';
 
 const schema = z.object({
@@ -21,10 +23,12 @@ const schema = z.object({
 
 /** Whether the chat button should show: only when this server can reach Hanuman. */
 export async function GET() {
-  return NextResponse.json({ ready: Boolean(HANUMAN_URL && HANUMAN_WEB_KEY) });
+  return NextResponse.json({ ready: Boolean(hanumanUrl() && hanumanKey()) }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(request: NextRequest) {
+  const HANUMAN_URL = hanumanUrl();
+  const HANUMAN_WEB_KEY = hanumanKey();
   if (!HANUMAN_URL || !HANUMAN_WEB_KEY) return NextResponse.json({ error: 'chat is not set up' }, { status: 503 });
   const ip = clientIp(request);
   let body;
