@@ -94,3 +94,6 @@ export function buildRails(all: Vehicle[]) {
 
 /** "1,65,000" style, matching how prices are written elsewhere on the site. */
 export const formatNpr = (n: number) => `NPR ${n.toLocaleString('en-IN')}`;
+/** "Sold today", "Sold yesterday", "Sold 5 days ago"; just "Sold" when the date is not known. */
+export const soldLabel = (days: number | null | undefined) =>
+  days == null ? 'Sold' : days === 0 ? 'Sold today' : days === 1 ? 'Sold yesterday' : `Sold ${days} days ago`;

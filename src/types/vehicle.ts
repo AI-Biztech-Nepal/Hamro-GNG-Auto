@@ -29,6 +29,8 @@ export interface Vehicle {
   has_photos: boolean;
   condition: string;
   status: VehicleStatus;
+  /** For a sold bike: whole days since the sale, by the Nepal calendar. */
+  sold_days_ago?: number | null;
   created_at: string;
   featured?: boolean;
   /** Times this vehicle's page was opened in the last 30 days (the admin's Visits data). */

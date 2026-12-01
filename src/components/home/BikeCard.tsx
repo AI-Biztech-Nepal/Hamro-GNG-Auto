@@ -6,7 +6,7 @@ import { ArrowLeftRight, ArrowRight, Phone, ShieldCheck, Eye } from 'lucide-reac
 import type { Vehicle } from '@/types/vehicle';
 import { CONTACT_INFO } from '@/lib/constants';
 import { vehiclePageUrl } from '@/lib/vehicle-link';
-import { formatNpr, type Badge } from '@/components/home/home-data';
+import { formatNpr, soldLabel, type Badge } from '@/components/home/home-data';
 import { cn } from '@/lib/utils';
 import { LogoBadge } from '@/components/ui/logo-badge';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
@@ -120,7 +120,7 @@ export function BikeCard({ vehicle, badge, isPriority = false, keepRatio = false
           </dl>
 
           <div className="mt-3 flex items-baseline justify-between gap-2">
-            <span className="font-headline text-lg font-bold tabular-nums text-foreground">{isSold ? 'Sold' : formatNpr(vehicle.price)}</span>
+            <span className="font-headline text-lg font-bold tabular-nums text-foreground">{isSold ? soldLabel(vehicle.sold_days_ago) : formatNpr(vehicle.price)}</span>
             {(vehicle.view_count ?? 0) > 0 && (
               <span className="flex items-center gap-1 text-[11px] text-muted-foreground" title="Times this bike's page was opened in the last 30 days">
                 <Eye className="h-3 w-3" /> {vehicle.view_count}

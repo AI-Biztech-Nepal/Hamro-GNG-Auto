@@ -2,6 +2,7 @@
 "use client"
 
 import { useRouter } from 'next/navigation';
+import { soldLabel } from '@/components/home/home-data';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { LogoBadge } from '@/components/ui/logo-badge';
@@ -241,7 +242,7 @@ export function VehicleDetailClient({ vehicle }: { vehicle: Vehicle }) {
             </span>
           </div>
           <p className="mt-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-brand">
-            {isSold ? 'Sold' : vehicle.status === 'reserved' ? 'Booked' : 'Available now'}
+            {isSold ? soldLabel(vehicle.sold_days_ago) : vehicle.status === 'reserved' ? 'Booked' : 'Available now'}
             <span className="ml-2 font-normal normal-case tracking-normal text-muted-foreground">
               {isSold ? '' : 'Fixed price · genuine paperwork'}
             </span>

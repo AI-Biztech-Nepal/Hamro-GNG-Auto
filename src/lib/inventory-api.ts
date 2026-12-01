@@ -33,6 +33,7 @@ interface PublicVehicle {
   registration_number: string | null;
   price: number | null;
   status: 'available' | 'reserved' | 'sold';
+  sold_date?: string | null;
   created_at: string | null;
   cover_photo?: string | null;
   image_urls: string[];
@@ -42,6 +43,14 @@ interface PublicVehicle {
 /** Backend odometer/owner fields carry 0s and out-of-range junk for "not recorded". */
 const cleanNumber = (n: number | null | undefined, min: number, max: number): number | null =>
   typeof n === 'number' && n >= min && n <= max ? n : null;
+
+/** Whole days from the sale date to today, both read on the Nepal calendar (UTC+5:45). */
+const daysSince = (date: string | null | undefined): number | null => {
+  const sold = date ? Date.parse(`${date.slice(0, 10)}T00:00:00Z`) : NaN;
+  if (Number.isNaN(sold)) return null;
+  const today = Date.parse(`${new Date(Date.now() + 345 * 60_000).toISOString().slice(0, 10)}T00:00:00Z`);
+  return Math.max(0, Math.round((today - sold) / 86_400_000));
+};
 
 function toDescription(v: PublicVehicle): string {
   return [
@@ -78,6 +87,7 @@ function mapVehicle(v: PublicVehicle): Vehicle {
     has_photos: hasPhotos,
     condition: v.condition,
     status: v.status === 'sold' || v.status === 'reserved' ? v.status : 'available',
+    sold_days_ago: v.status === 'sold' ? daysSince(v.sold_date) : null,
     created_at: v.created_at ?? new Date().toISOString(),
     featured: false,
     view_count: v.view_count ?? 0,
