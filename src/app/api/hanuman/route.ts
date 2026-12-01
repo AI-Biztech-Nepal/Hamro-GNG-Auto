@@ -7,6 +7,7 @@ import { clientIp, rateLimited } from '@/lib/rate-limit';
  * server (HANUMAN_WEB_KEY); the browser only ever talks to this route.
  *   POST { visitor, text }           -> Hanuman's reply: text, bike cards and photos
  *   POST { visitor, after, poll: 1 } -> replies a person wrote from the portal since message `after`
+ *   POST { visitor, greet: 1 }       -> the spoken greeting for this visitor (welcome back, by name if known)
  */
 // Hanuman's public address (not a secret). HANUMAN_URL overrides it. Hanuman accepts this site's server by its own
 // address; HANUMAN_WEB_KEY, when the host provides it, is sent as well.
@@ -24,6 +25,7 @@ const schema = z.object({
   audio: z.string().max(2_800_000).regex(/^[A-Za-z0-9+/=]+$/).optional(),
   after: z.number().int().min(0).optional(),
   poll: z.literal(1).optional(),
+  greet: z.literal(1).optional(),
 });
 
 /** Whether the chat button should show: only when this server can reach Hanuman. */
@@ -44,17 +46,34 @@ export async function POST(request: NextRequest) {
   } catch {
     return new NextResponse(null, { status: 400 });
   }
-  if (!body.success || (!body.data.poll && !body.data.text && !body.data.bike && !body.data.audio)) {
+  if (!body.success || (!body.data.poll && !body.data.greet && !body.data.text && !body.data.bike && !body.data.audio)) {
     return new NextResponse(null, { status: 400 });
   }
-  const { visitor, text, after, poll, bike, audio } = body.data;
+  const { visitor, text, after, poll, bike, audio, greet } = body.data;
+  const headers = { 'Content-Type': 'application/json', 'X-Visitor-IP': ip, ...(HANUMAN_WEB_KEY ? { 'X-Web-Key': HANUMAN_WEB_KEY } : {}) };
+  if (greet) {
+    // asked once per page load; a missing greeting is fine (the chat falls back to its own recording)
+    if (rateLimited(`hanuman:greet:${ip}`, 30, 10 * 60_000)) return NextResponse.json({ audio: '' });
+    try {
+      const res = await fetch(`${HANUMAN_URL}/web/greeting`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ site: SITE, visitor }),
+        signal: AbortSignal.timeout(10_000),
+        cache: 'no-store',
+      });
+      return NextResponse.json(res.ok ? await res.json() : { audio: '' }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch {
+      return NextResponse.json({ audio: '' });
+    }
+  }
   if (rateLimited(`hanuman:${poll ? 'poll' : 'chat'}:${ip}`, poll ? 60 : 30, 10 * 60_000)) {
     return NextResponse.json({ error: 'too many messages' }, { status: 429 });
   }
   try {
     const res = await fetch(`${HANUMAN_URL}/web/${poll ? 'replies' : 'chat'}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Visitor-IP': ip, ...(HANUMAN_WEB_KEY ? { 'X-Web-Key': HANUMAN_WEB_KEY } : {}) },
+      headers,
       body: JSON.stringify(poll ? { site: SITE, visitor, after: after ?? 0 } : { site: SITE, visitor, text, bike, audio }),
       // a spoken reply is made in Sagar's voice before it comes back: allow it time
       signal: AbortSignal.timeout(poll ? 10_000 : audio ? 90_000 : 45_000),
