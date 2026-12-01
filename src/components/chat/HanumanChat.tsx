@@ -355,7 +355,7 @@ export function HanumanChat() {
         <section
           aria-label="Hanuman chat"
           className="flex flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl
-                     w-[calc(100vw-2rem)] h-[min(600px,calc(100dvh-6.5rem))] sm:w-[380px]"
+                     w-[min(calc(100vw-2rem),340px)] h-[min(56dvh,460px)] sm:h-[min(600px,calc(100dvh-6.5rem))] sm:w-[380px]"
         >
           <header className="flex items-center gap-3 bg-primary px-4 py-3 text-primary-foreground">
             <img src="/hanuman.png" alt="" className="h-9 w-9 rounded-full bg-white object-cover" />
