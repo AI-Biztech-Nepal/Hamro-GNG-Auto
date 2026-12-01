@@ -172,23 +172,28 @@ export function HanumanChat() {
       .then((r) => r.json())
       .then((d) => setEnabled(Boolean(d.ready)))
       .catch(() => setEnabled(false));
-    // the greeting for this visitor, fetched now so the tap can play it at once
-    fetch('/api/hanuman', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ visitor: s.visitor, greet: 1 }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d && typeof d.audio === 'string' && d.audio.startsWith('data:audio/')) greetingSrc.current = d.audio;
-        // the first message says what the voice says ("नमस्ते, <name> जी, स्वागत छ! …"), in earlier chats too
-        const said = d && typeof d.text === 'string' ? d.text.trim() : '';
-        if (said && said.length <= 200) greetingText.current = said;
-        if (said && said.length <= 200) {
-          setMsgs((m) => (m.length && m[0].from === 'bot' && !m[0].cards ? [{ ...m[0], text: said }, ...m.slice(1)] : m));
-        }
+    // the greeting for this visitor, fetched now so the tap can play it at once. When it has to make the voice for a
+    // name first, it says so (pending) and the page asks again a little later, so the name is spoken on the tap.
+    const loadGreeting = (left: number): void => {
+      fetch('/api/hanuman', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visitor: s.visitor, greet: 1 }),
       })
-      .catch(() => {});
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && typeof d.audio === 'string' && d.audio.startsWith('data:audio/')) greetingSrc.current = d.audio;
+          // the first message says what the voice says ("नमस्ते, <name> जी, स्वागत छ! …"), in earlier chats too
+          const said = d && typeof d.text === 'string' ? d.text.trim() : '';
+          if (said && said.length <= 200) greetingText.current = said;
+          if (said && said.length <= 200) {
+            setMsgs((m) => (m.length && m[0].from === 'bot' && !m[0].cards ? [{ ...m[0], text: said }, ...m.slice(1)] : m));
+          }
+          if (d && d.pending && left > 0) setTimeout(() => loadGreeting(left - 1), 25_000);
+        })
+        .catch(() => {});
+    };
+    loadGreeting(2);
     const t = setTimeout(() => setHint(true), 6000);
     return () => clearTimeout(t);
   }, []);
