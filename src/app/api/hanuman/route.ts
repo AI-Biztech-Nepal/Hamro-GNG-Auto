@@ -58,7 +58,11 @@ export async function POST(request: NextRequest) {
   const user = readSession(request.cookies.get(SESSION_COOKIE)?.value);
   const visitor = user ? 'g-' + createHash('sha256').update(user.sub).digest('hex').slice(0, 32) : body.data.visitor;
   const person = user
-    ? { name: (user.name || '').replace(/[^\p{L}\p{M}\s.'-]/gu, '').trim().slice(0, 60), phone: (user.phone || '').replace(/\D/g, '').slice(-10) }
+    ? {
+        name: (user.name || '').replace(/[^\p{L}\p{M}\s.'-]/gu, '').trim().slice(0, 60),
+        phone: (user.phone || '').replace(/\D/g, '').slice(-10),
+        device: body.data.visitor,      // this browser's own id: Hanuman remembers the pair, so a request without the sign-in is still known
+      }
     : {};
   const headers = { 'Content-Type': 'application/json', 'X-Visitor-IP': ip, ...(HANUMAN_WEB_KEY ? { 'X-Web-Key': HANUMAN_WEB_KEY } : {}) };
   if (greet) {
