@@ -298,6 +298,7 @@ export function HanumanChat() {
     (say: string) => {
       const q = say.trim();
       if (!q || busy) return;
+      speech.current?.stop();                         // sending ends the dictation (some phones never say it has ended)
       setText('');
       ask({ text: q }, { from: 'me', text: q });
     },
@@ -349,6 +350,7 @@ export function HanumanChat() {
         let said = '';
         for (let i = 0; i < e.results.length; i++) said += e.results[i][0].transcript;
         setText(((base ? base + ' ' : '') + said.trim()).slice(0, 500));
+        if (e.results.length && (e.results[e.results.length - 1] as unknown as { isFinal?: boolean }).isFinal) rec.stop();      // a finished sentence: stop, so the mic is not left on
       };
       rec.onerror = (e: { error?: string }) => {
         if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
@@ -568,7 +570,7 @@ export function HanumanChat() {
             )}
             <button
               type="submit"
-              disabled={busy || !text.trim() || recording || dictating}
+              disabled={busy || !text.trim() || recording}
               aria-label="Send"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-40"
             >
