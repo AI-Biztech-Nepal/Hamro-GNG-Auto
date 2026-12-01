@@ -85,6 +85,7 @@ const orgJsonLd = {
   '@id': `${SITE_URL}/#business`,
   name: CONTACT_INFO.businessName,
   alternateName: 'Hamro G&G Auto',
+  legalName: CONTACT_INFO.legalName,
   description: DESCRIPTION,
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,

@@ -14,7 +14,7 @@ const sections: LegalSection[] = [
     id: 'who-we-are',
     title: 'Who we are',
     body: [
-      `${CONTACT_INFO.businessName} is a second-hand bike and scooter showroom in ${CONTACT_INFO.address}, ${CONTACT_INFO.addressLocality}, Nepal. We run this website (hamroauto.com.np) and decide what happens to the information collected through it. In this policy, "we" and "us" mean ${CONTACT_INFO.businessName}.`,
+      `${CONTACT_INFO.businessName}, operated by ${CONTACT_INFO.legalName}, is a second-hand bike and scooter showroom in ${CONTACT_INFO.address}, ${CONTACT_INFO.addressLocality}, Nepal. We run this website (hamroauto.com.np) and decide what happens to the information collected through it. In this policy, "we" and "us" mean ${CONTACT_INFO.businessName}.`,
     ],
   },
   {
@@ -113,7 +113,7 @@ const sections: LegalSection[] = [
     id: 'contact',
     title: 'Contact',
     body: [
-      `${CONTACT_INFO.businessName}, ${CONTACT_INFO.address}, ${CONTACT_INFO.addressLocality}. Phone ${CONTACT_INFO.phone}. Email ${CONTACT_INFO.email}.`,
+      `${CONTACT_INFO.legalName} (${CONTACT_INFO.businessName}), ${CONTACT_INFO.address}, ${CONTACT_INFO.addressLocality}. Phone ${CONTACT_INFO.phone}. Email ${CONTACT_INFO.email}.`,
     ],
   },
 ];

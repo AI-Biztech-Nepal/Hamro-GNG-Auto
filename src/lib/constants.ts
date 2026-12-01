@@ -23,6 +23,8 @@ export const CONTACT_INFO = {
   geo: { lat: 27.7114563, lng: 85.3689337 }, // showroom pin on Google Maps
   mapsLink: 'https://maps.app.goo.gl/HVmWQXMgEefpc5rP7',
   businessName: 'G&G AUTO Enterprises',
+  /** The registered company name (as on the registration certificate): shown wherever the legal owner is named. */
+  legalName: 'Hamro G&G auto Pvt. Ltd.',
   facebook: 'https://www.facebook.com/hamrogngauto',
   logoUrl: '/logo.png',
   heroUrl: 'https://images.unsplash.com/photo-1622185135505-2d795003994a?q=80&w=1470&auto=format&fit=crop'
