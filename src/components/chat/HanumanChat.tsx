@@ -19,7 +19,7 @@ import { bikePath, mayFollow, onlyBike, photosAsBikes, stockView } from '@/lib/c
  */
 
 type Card = { id?: string; title: string; subtitle?: string; image_url?: string; buttons?: { url: string; title: string }[] };
-type Msg = { from: 'me' | 'bot'; text?: string; cards?: Card[]; image?: string; audio?: string; voice?: boolean };
+type Msg = { from: 'me' | 'bot'; text?: string; cards?: Card[]; image?: string; audio?: string; voice?: boolean; at?: number };
 type Ask = { text?: string; bike?: string; audio?: string };
 const MAX_RECORD_S = 60;
 const WIDE = '(min-width: 768px)';                    // room for the page and the chat side by side
@@ -49,7 +49,7 @@ function load(): { visitor: string; msgs: Msg[]; last: number } {
     const raw = localStorage.getItem(STORE);
     if (raw) {
       const s = JSON.parse(raw);
-      if (typeof s.visitor === 'string' && Array.isArray(s.msgs)) return { visitor: s.visitor, msgs: s.msgs.slice(-60), last: Number(s.last) || 0 };
+      if (typeof s.visitor === 'string' && Array.isArray(s.msgs)) return { visitor: s.visitor, msgs: s.msgs.slice(-60).map((m: Msg) => ({ ...m, at: m.at ?? 0 })), last: Number(s.last) || 0 };
     }
   } catch {}
   return { visitor: newVisitor(), msgs: [GREETING], last: 0 };
@@ -201,6 +201,13 @@ export function HanumanChat() {
     const t = setTimeout(() => setHint(true), 6000);
     return () => clearTimeout(t);
   }, []);
+
+  useEffect(() => {
+    if (ready && msgs.some((m) => m.at === undefined)) {
+      const now = Date.now();
+      setMsgs((all) => all.map((m) => (m.at === undefined ? { ...m, at: now } : m)));
+    }
+  }, [ready, msgs]);
 
   useEffect(() => {
     if (ready) save({ visitor, msgs, last });
@@ -500,6 +507,11 @@ export function HanumanChat() {
                     }`}
                   >
                     <Linked text={m.text || ''} />
+                    {m.at ? (
+                      <span className={`mt-1 block text-right text-[10px] ${m.from === 'me' ? 'opacity-70' : 'text-muted-foreground'}`}>
+                        {new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    ) : null}
                   </p>
                 </div>
               ),
