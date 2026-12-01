@@ -105,6 +105,7 @@ export function HanumanChat() {
   const [dictating, setDictating] = useState(false);      // the mic is writing what they say straight into the message box
   const speech = useRef<any>(null);                         // eslint-disable-line @typescript-eslint/no-explicit-any
   const greetingText = useRef('');                          // the words of this visitor's spoken greeting
+  const greetingNamed = useRef(false);                      // the greeting we hold already has their name: a later one without it must not replace it
   const [busyText, setBusyText] = useState('');
   // On a phone the keyboard hides half the screen. While it is up the chat takes exactly the visible part of the
   // screen (top to keyboard), so the messages and the box you type in both stay on screen; the round button hides.
@@ -182,6 +183,9 @@ export function HanumanChat() {
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
+          const named = Boolean(d && typeof d.name === 'string' && d.name);
+          if (greetingNamed.current && !named) return;              // keep the greeting that knows who they are
+          if (named) greetingNamed.current = true;
           if (d && typeof d.audio === 'string' && d.audio.startsWith('data:audio/')) greetingSrc.current = d.audio;
           // the first message says what the voice says ("नमस्ते, <name> जी, स्वागत छ! …"), in earlier chats too
           const said = d && typeof d.text === 'string' ? d.text.trim() : '';
