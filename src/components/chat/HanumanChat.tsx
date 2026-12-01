@@ -25,11 +25,10 @@ const GREETING: Msg = {
 const SUGGESTIONS = ['1 लाखमुनि स्कुटर', 'Bullet छ?', 'सोरुम कहाँ छ?', 'मेरो बाइक बेच्नु छ'];
 
 // Spoken in Sagar's voice when someone taps the Hanuman icon: "नमस्ते, स्वागत छ! भन्नुहोस्, के सहयोग गरौं?", or for
-// a returning visitor "नमस्ते <name> हजुर, फेरि स्वागत छ! …" (Hanuman picks it; asked when the page loads so it is
-// ready on the tap). Browsers allow sound only after a tap, so it cannot play when the page opens. Once per visit
-// (sessionStorage), so reopening is quiet. The file below is the fallback when Hanuman has no clip ready.
+// a returning visitor "नमस्ते <name> जी, फेरि स्वागत छ! …" (Hanuman picks it; asked when the page loads so it is
+// ready on the tap). Browsers allow sound only after a tap, so it cannot play when the page opens. It plays on every
+// tap that opens the chat (owner's choice). The file below is the fallback when Hanuman has no clip ready.
 const GREETING_AUDIO = '/hanuman-greeting.m4a';
-const GREETED = 'hanuman-greeted';
 
 function newVisitor() {
   const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
@@ -106,12 +105,7 @@ export function HanumanChat() {
 
   // called from the tap that opens the chat, so the browser lets it play
   const greetAloud = useCallback(() => {
-    try {
-      if (sessionStorage.getItem(GREETED)) return;
-      sessionStorage.setItem(GREETED, '1');
-    } catch {
-      /* private mode: greet anyway */
-    }
+    greetingRef.current?.pause();                       // a quick close-and-reopen must not play two at once
     const a = new Audio(greetingSrc.current || GREETING_AUDIO);
     greetingRef.current = a;
     a.play().catch(() => {});                           // blocked or no sound: the written greeting is there
@@ -138,25 +132,17 @@ export function HanumanChat() {
       .then((r) => r.json())
       .then((d) => setEnabled(Boolean(d.ready)))
       .catch(() => setEnabled(false));
-    // the greeting for this visitor, fetched now so the tap can play it at once (not needed once already greeted)
-    let greeted = false;
-    try {
-      greeted = Boolean(sessionStorage.getItem(GREETED));
-    } catch {
-      /* private mode */
-    }
-    if (!greeted) {
-      fetch('/api/hanuman', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ visitor: s.visitor, greet: 1 }),
+    // the greeting for this visitor, fetched now so the tap can play it at once
+    fetch('/api/hanuman', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ visitor: s.visitor, greet: 1 }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.audio === 'string' && d.audio.startsWith('data:audio/')) greetingSrc.current = d.audio;
       })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d && typeof d.audio === 'string' && d.audio.startsWith('data:audio/')) greetingSrc.current = d.audio;
-        })
-        .catch(() => {});
-    }
+      .catch(() => {});
     const t = setTimeout(() => setHint(true), 6000);
     return () => clearTimeout(t);
   }, []);
