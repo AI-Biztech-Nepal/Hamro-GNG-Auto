@@ -102,6 +102,9 @@ export function HanumanChat() {
   const [enabled, setEnabled] = useState(false);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [dictating, setDictating] = useState(false);      // the mic is writing what they say straight into the message box
+  const speech = useRef<any>(null);                         // eslint-disable-line @typescript-eslint/no-explicit-any
+  const greetingText = useRef('');                          // the words of this visitor's spoken greeting
   const [busyText, setBusyText] = useState('');
   // On a phone the keyboard hides half the screen. While it is up the chat takes exactly the visible part of the
   // screen (top to keyboard), so the messages and the box you type in both stay on screen; the round button hides.
@@ -129,6 +132,9 @@ export function HanumanChat() {
   const openChat = useCallback(() => {
     setOpen(true);
     greetAloud();
+    // coming back to an earlier conversation: what the voice says is written again at the bottom, not only at the top
+    const g = greetingText.current;
+    setMsgs((m) => (g && m.length > 1 && !(m[m.length - 1].from === 'bot' && m[m.length - 1].text === g) ? [...m, { from: 'bot', text: g }] : m));
   }, [greetAloud]);
 
   useEffect(() => {
@@ -177,6 +183,7 @@ export function HanumanChat() {
         if (d && typeof d.audio === 'string' && d.audio.startsWith('data:audio/')) greetingSrc.current = d.audio;
         // the first message says what the voice says ("नमस्ते, <name> जी, स्वागत छ! …"), in earlier chats too
         const said = d && typeof d.text === 'string' ? d.text.trim() : '';
+        if (said && said.length <= 200) greetingText.current = said;
         if (said && said.length <= 200) {
           setMsgs((m) => (m.length && m[0].from === 'bot' && !m[0].cards ? [{ ...m[0], text: said }, ...m.slice(1)] : m));
         }
@@ -309,12 +316,50 @@ export function HanumanChat() {
 
   // the mic: tap to start, tap again (or after a minute) to send
   const toggleRecording = useCallback(async () => {
+    if (dictating) {
+      speech.current?.stop();
+      return;
+    }
     if (recording) {
       recorder.current?.stop();
       return;
     }
     if (busy) return;
     stopGreeting();                                     // do not record the greeting into their message
+    // Where the browser can turn speech into words (Chrome on Android, Safari), the words are written straight into
+    // the message box as they are spoken; they read it and press send. Only without that is a voice message recorded.
+    const w = window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const Speech = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (Speech) {
+      const rec = new Speech();
+      const base = text.trim();
+      rec.lang = 'ne-NP';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.onresult = (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => {
+        let said = '';
+        for (let i = 0; i < e.results.length; i++) said += e.results[i][0].transcript;
+        setText(((base ? base + ' ' : '') + said.trim()).slice(0, 500));
+      };
+      rec.onerror = (e: { error?: string }) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          setMsgs((m) => [...m, { from: 'bot', text: 'माइक्रोफोन चलाउन अनुमति चाहिन्छ। ब्राउजरमा "Allow" थिच्नुहोस्, वा लेखेर पठाउनुहोस्।' }]);
+        }
+      };
+      rec.onend = () => {
+        setDictating(false);
+        speech.current = null;
+        setTimeout(() => inputRef.current?.focus(), 50);
+      };
+      try {
+        speech.current = rec;
+        rec.start();
+        setDictating(true);
+        return;
+      } catch {
+        speech.current = null;                          // could not start: fall through to recording a voice message
+      }
+    }
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setMsgs((m) => [...m, { from: 'bot', text: 'यो ब्राउजरमा आवाज रेकर्ड हुँदैन। कृपया लेखेर पठाउनुहोस्।' }]);
       return;
@@ -353,7 +398,7 @@ export function HanumanChat() {
     recorder.current = rec;
     rec.start();
     setRecording(true);
-  }, [ask, busy, recording, stopGreeting]);
+  }, [ask, busy, recording, dictating, text, stopGreeting]);
 
   // a link to this site's stock opens inside the page, so the chat and the conversation stay; on a phone the chat
   // would cover the bike, so it closes
@@ -498,23 +543,23 @@ export function HanumanChat() {
               className="min-w-0 flex-1 rounded-full border border-input bg-background px-4 py-2.5 text-sm outline-none focus:border-ring"
             />
             )}
-            {!text.trim() && (
+            {(!text.trim() || dictating) && (
               <button
                 type="button"
                 onClick={toggleRecording}
-                disabled={busy && !recording}
-                aria-label={recording ? 'Stop and send' : 'Speak'}
-                title={recording ? 'पठाउन थिच्नुहोस्' : 'बोलेर सोध्नुहोस्'}
+                disabled={busy && !recording && !dictating}
+                aria-label={recording || dictating ? 'Stop' : 'Speak'}
+                title={recording ? 'पठाउन थिच्नुहोस्' : dictating ? 'रोक्नुहोस्' : 'बोलेर लेख्नुहोस्'}
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full disabled:opacity-40 ${
-                  recording ? 'bg-red-600 text-white' : 'border border-border bg-background hover:bg-accent'
+                  recording || dictating ? 'bg-red-600 text-white' : 'border border-border bg-background hover:bg-accent'
                 }`}
               >
-                {recording ? <Square className="h-4 w-4" /> : <Mic className="h-5 w-5" />}
+                {recording || dictating ? <Square className="h-4 w-4" /> : <Mic className="h-5 w-5" />}
               </button>
             )}
             <button
               type="submit"
-              disabled={busy || !text.trim() || recording}
+              disabled={busy || !text.trim() || recording || dictating}
               aria-label="Send"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-40"
             >
