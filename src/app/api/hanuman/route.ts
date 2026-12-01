@@ -1,6 +1,8 @@
+import { createHash } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { clientIp, rateLimited } from '@/lib/rate-limit';
+import { SESSION_COOKIE, readSession } from '@/lib/session';
 
 /**
  * Same-origin relay for the Hanuman chat button. The key that lets this site talk to Hanuman stays on the
@@ -8,6 +10,9 @@ import { clientIp, rateLimited } from '@/lib/rate-limit';
  *   POST { visitor, text }           -> Hanuman's reply: text, bike cards and photos
  *   POST { visitor, after, poll: 1 } -> replies a person wrote from the portal since message `after`
  *   POST { visitor, greet: 1 }       -> the spoken greeting for this visitor (welcome back, by name if known)
+ * A visitor who is signed in with Google is known to Hanuman by name (and by mobile number once they have added it): the
+ * server reads the signed session cookie, so the browser cannot claim someone else's name. Their visitor id then comes
+ * from their Google account, not from the browser, so Hanuman knows them again on a new phone. The email is never sent.
  */
 // Hanuman's public address (not a secret). HANUMAN_URL overrides it. Hanuman accepts this site's server by its own
 // address; HANUMAN_WEB_KEY, when the host provides it, is sent as well.
@@ -49,7 +54,12 @@ export async function POST(request: NextRequest) {
   if (!body.success || (!body.data.poll && !body.data.greet && !body.data.text && !body.data.bike && !body.data.audio)) {
     return new NextResponse(null, { status: 400 });
   }
-  const { visitor, text, after, poll, bike, audio, greet } = body.data;
+  const { text, after, poll, bike, audio, greet } = body.data;
+  const user = readSession(request.cookies.get(SESSION_COOKIE)?.value);
+  const visitor = user ? 'g-' + createHash('sha256').update(user.sub).digest('hex').slice(0, 32) : body.data.visitor;
+  const person = user
+    ? { name: (user.name || '').replace(/[^\p{L}\p{M}\s.'-]/gu, '').trim().slice(0, 60), phone: (user.phone || '').replace(/\D/g, '').slice(-10) }
+    : {};
   const headers = { 'Content-Type': 'application/json', 'X-Visitor-IP': ip, ...(HANUMAN_WEB_KEY ? { 'X-Web-Key': HANUMAN_WEB_KEY } : {}) };
   if (greet) {
     // asked once per page load; a missing greeting is fine (the chat falls back to its own recording)
@@ -58,7 +68,7 @@ export async function POST(request: NextRequest) {
       const res = await fetch(`${HANUMAN_URL}/web/greeting`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ site: SITE, visitor }),
+        body: JSON.stringify({ site: SITE, visitor, ...person }),
         signal: AbortSignal.timeout(10_000),
         cache: 'no-store',
       });
@@ -74,7 +84,7 @@ export async function POST(request: NextRequest) {
     const res = await fetch(`${HANUMAN_URL}/web/${poll ? 'replies' : 'chat'}`, {
       method: 'POST',
       headers,
-      body: JSON.stringify(poll ? { site: SITE, visitor, after: after ?? 0 } : { site: SITE, visitor, text, bike, audio }),
+      body: JSON.stringify(poll ? { site: SITE, visitor, after: after ?? 0 } : { site: SITE, visitor, text, bike, audio, ...person }),
       // a spoken reply is made in Sagar's voice before it comes back: allow it time
       signal: AbortSignal.timeout(poll ? 10_000 : audio ? 90_000 : 45_000),
       cache: 'no-store',
