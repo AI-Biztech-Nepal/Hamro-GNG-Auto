@@ -13,8 +13,9 @@ import { bikePath, mayFollow, onlyBike, photosAsBikes, stockView } from '@/lib/c
  * Customers can also speak (the mic button: Hanuman hears it and answers in text and in Sagar's voice), and ask about
  * one bike: the "Ask Hanuman" button on a bike page (event "hanuman:ask") or on a card in the chat.
  *
- * Bikes are shown on the website itself: photos become a tile that opens the bike's page, and on a wide screen the
- * page behind the chat switches to the bike a reply is about, or to the filtered list ("scooters up to Rs 50,000").
+ * Bikes are shown on the website itself: photos become a tile that opens the bike's page. Talk first, then show
+ * (owner's choice): a list of bikes only adds a link to the filtered inventory; the page behind the chat (wide
+ * screens) switches only once the reply is about one bike.
  */
 
 type Card = { id?: string; title: string; subtitle?: string; image_url?: string; buttons?: { url: string; title: string }[] };
@@ -222,11 +223,9 @@ export function HanumanChat() {
       const out: Msg[] = photosAsBikes(replies).map((m) => ({ ...m, from: 'bot' as const }));
       const list = stockView(replies);
       if (list) out.push({ from: 'bot', text: `https://hamroauto.com.np${list}` });      // the link, for phones too
-      const bike = list ? null : onlyBike(replies);
-      const show = list ?? (bike ? bikePath(bike) : null);
-      if (show && window.matchMedia(WIDE).matches && mayFollow(window.location.pathname)
-          && window.location.pathname + window.location.search !== show) {
-        router.push(show);                                 // show it on the website, the chat stays open
+      const bike = list ? null : onlyBike(replies);        // a list is still talking, even a list of one
+      if (bike && window.matchMedia(WIDE).matches && mayFollow(window.location.pathname) && window.location.pathname !== bikePath(bike)) {
+        router.push(bikePath(bike));                      // one bike is picked: show it, the chat stays open
       }
       setMsgs((m) => {
         const next = [...m];
