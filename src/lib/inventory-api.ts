@@ -52,6 +52,13 @@ const daysSince = (date: string | null | undefined): number | null => {
   return Math.max(0, Math.round((today - sold) / 86_400_000));
 };
 
+// models sold as scooters, used only when the stock record has no type
+const SCOOTER_MODELS = /\b(dio|aviator|grazia|ray ?zr|ntorq|access|burgman|vespa|apr[il]+i?a|ital?i?jet|gusto|duet|dash|destiny|pleasure|fascino|alfh?a|alpha|let'?s|jupiter|activa)\b/i;
+
+/** The recorded type; a record without one is read from its model name, so it still appears under Bikes or Scooters. */
+const typeOf = (v: PublicVehicle): 'bike' | 'scooter' =>
+  v.type === 'bike' || v.type === 'scooter' ? v.type : SCOOTER_MODELS.test(`${v.brand} ${v.model}`) ? 'scooter' : 'bike';
+
 function toDescription(v: PublicVehicle): string {
   return [
     `${v.year} ${v.brand} ${v.model}${v.variant ? ` ${v.variant}` : ''}`,
@@ -73,7 +80,7 @@ function mapVehicle(v: PublicVehicle): Vehicle {
     brand: v.brand,
     model: v.model,
     variant: v.variant || null,
-    type: v.type,
+    type: typeOf(v),
     year: v.year,
     km_run: cleanNumber(v.kilometer_run, 1, 500000),
     engine_cc: cleanNumber(v.engine_cc, 1, 2000),
