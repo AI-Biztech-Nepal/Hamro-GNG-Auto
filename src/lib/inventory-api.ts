@@ -103,7 +103,7 @@ export async function fetchInventory(): Promise<Vehicle[]> {
   ];
 }
 
-/** Single vehicle with its full photo gallery. Returns null if not found or not available (e.g. sold). */
+/** Single vehicle with its full photo gallery (a recently sold one comes marked sold). Returns null if not found. */
 export async function fetchVehicleById(id: string): Promise<Vehicle | null> {
   // The id goes straight into the backend URL; only real UUIDs may pass (blocks ../ path tricks).
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;

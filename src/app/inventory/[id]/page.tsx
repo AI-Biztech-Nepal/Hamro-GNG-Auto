@@ -17,8 +17,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const name = vehicle.title.replace(/\s+/g, ' ').trim();
   const price = `NPR ${vehicle.price.toLocaleString()}`;
   const isHonda = vehicle.brand?.toLowerCase() === 'honda';
-  const title = `Second Hand ${name} for Sale in Kathmandu, Nepal — ${price}`;
-  const description =
+  const sold = vehicle.status === 'sold';
+  const title = sold ? `${name} — Sold | G&G Auto, Kathmandu` : `Second Hand ${name} for Sale in Kathmandu, Nepal — ${price}`;
+  const description = sold
+    ? `This ${vehicle.year} ${name} has been sold. See the second hand bikes and scooters available now at G&G Auto Enterprises, Nayabasti, Boudha, Kathmandu.`
+    :
     `${vehicle.year} ${name}, ${vehicle.condition.toLowerCase()} condition` +
     (vehicle.engine_cc ? `, ${vehicle.engine_cc}cc` : '') +
     (vehicle.km_run != null ? `, ${vehicle.km_run.toLocaleString()} km` : '') +
@@ -88,7 +91,7 @@ export default async function VehicleDetailPage({ params }: { params: Promise<{ 
     offers: {
       '@type': 'Offer',
       priceCurrency: 'NPR',
-      price: vehicle.price,
+      ...(vehicle.status !== 'sold' && { price: vehicle.price }),
       availability:
         vehicle.status === 'sold'
           ? 'https://schema.org/SoldOut'

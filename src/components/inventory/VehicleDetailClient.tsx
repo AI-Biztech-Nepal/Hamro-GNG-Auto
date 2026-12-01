@@ -103,7 +103,7 @@ export function VehicleDetailClient({ vehicle }: { vehicle: Vehicle }) {
     const url = typeof window !== 'undefined' ? window.location.href : '';
     const shareData = {
       title: vehicle.title,
-      text: `${vehicle.title} — NPR ${vehicle.price.toLocaleString()} at Hamro G&G Auto`,
+      text: isSold ? `${vehicle.title} — sold by Hamro G&G Auto` : `${vehicle.title} — NPR ${vehicle.price.toLocaleString()} at Hamro G&G Auto`,
       url,
     };
     try {
@@ -235,9 +235,9 @@ export function VehicleDetailClient({ vehicle }: { vehicle: Vehicle }) {
           </div>
 
           <div className="mt-4 flex items-baseline gap-2">
-            <span className="text-sm font-semibold text-muted-foreground">NPR</span>
-            <span className="font-headline text-3xl sm:text-4xl font-bold tracking-tight tabular-nums">
-              {vehicle.price.toLocaleString()}
+            {!isSold && <span className="text-sm font-semibold text-muted-foreground">NPR</span>}
+            <span className={`font-headline text-3xl sm:text-4xl font-bold tracking-tight tabular-nums${isSold ? ' text-red-600' : ''}`}>
+              {isSold ? 'SOLD' : vehicle.price.toLocaleString()}
             </span>
           </div>
           <p className="mt-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-brand">
