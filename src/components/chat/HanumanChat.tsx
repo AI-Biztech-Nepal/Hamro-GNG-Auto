@@ -24,6 +24,11 @@ const GREETING: Msg = {
 };
 const SUGGESTIONS = ['1 लाखमुनि स्कुटर', 'Bullet छ?', 'सोरुम कहाँ छ?', 'मेरो बाइक बेच्नु छ'];
 
+// The written greeting above, spoken in Sagar's voice when someone taps the Hanuman icon. Browsers allow sound
+// only after a tap, so it cannot play when the page opens. Once per visit (sessionStorage), so reopening is quiet.
+const GREETING_AUDIO = '/hanuman-greeting.m4a';
+const GREETED = 'hanuman-greeted';
+
 function newVisitor() {
   const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
   return 'v-' + id.replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
@@ -89,6 +94,35 @@ export function HanumanChat() {
   const visitorRef = useRef('');
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const greetingRef = useRef<HTMLAudioElement | null>(null);
+
+  const stopGreeting = useCallback(() => {
+    greetingRef.current?.pause();
+    greetingRef.current = null;
+  }, []);
+
+  // called from the tap that opens the chat, so the browser lets it play
+  const greetAloud = useCallback(() => {
+    try {
+      if (sessionStorage.getItem(GREETED)) return;
+      sessionStorage.setItem(GREETED, '1');
+    } catch {
+      /* private mode: greet anyway */
+    }
+    const a = new Audio(GREETING_AUDIO);
+    greetingRef.current = a;
+    a.play().catch(() => {});                           // blocked or no sound: the written greeting is there
+  }, []);
+
+  const openChat = useCallback(() => {
+    setOpen(true);
+    greetAloud();
+  }, [greetAloud]);
+
+  const closeChat = useCallback(() => {
+    stopGreeting();
+    setOpen(false);
+  }, [stopGreeting]);
 
   useEffect(() => {
     const s = load();
@@ -145,6 +179,7 @@ export function HanumanChat() {
   const ask = useCallback(async (payload: Ask, mine: Msg) => {
     const who = visitorRef.current;
     if (!who) return;
+    stopGreeting();                                     // they are talking: the greeting must not talk over the answer
     setMsgs((m) => [...m, mine]);
     setBusy(true);
     setBusyText(payload.audio ? 'सुन्दै र जवाफ तयार गर्दै…' : '');
@@ -187,7 +222,7 @@ export function HanumanChat() {
       setBusy(false);
       setBusyText('');
     }
-  }, []);
+  }, [stopGreeting]);
 
   const send = useCallback(
     (say: string) => {
@@ -225,6 +260,7 @@ export function HanumanChat() {
       return;
     }
     if (busy) return;
+    stopGreeting();                                     // do not record the greeting into their message
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setMsgs((m) => [...m, { from: 'bot', text: 'यो ब्राउजरमा आवाज रेकर्ड हुँदैन। कृपया लेखेर पठाउनुहोस्।' }]);
       return;
@@ -263,7 +299,7 @@ export function HanumanChat() {
     recorder.current = rec;
     rec.start();
     setRecording(true);
-  }, [ask, busy, recording]);
+  }, [ask, busy, recording, stopGreeting]);
 
   const fresh = msgs.length <= 1;
   if (!enabled) return null;                          // not set up on this server: no button at all
@@ -282,7 +318,7 @@ export function HanumanChat() {
               <p className="font-semibold leading-tight">Hanuman</p>
               <p className="text-xs opacity-80">G&amp;G Auto को AI सहायक · नेपाली वा English</p>
             </div>
-            <button onClick={() => setOpen(false)} aria-label="Close chat" className="rounded-full p-1.5 hover:bg-white/15">
+            <button onClick={closeChat} aria-label="Close chat" className="rounded-full p-1.5 hover:bg-white/15">
               <X className="h-5 w-5" />
             </button>
           </header>
@@ -423,7 +459,7 @@ export function HanumanChat() {
 
       {!open && hint && (
         <button
-          onClick={() => setOpen(true)}
+          onClick={openChat}
           className="max-w-[230px] rounded-2xl rounded-br-sm border border-border bg-background px-3.5 py-2 text-left text-sm shadow-lg"
         >
           बाइक खोज्दै हुनुहुन्छ? मलाई सोध्नुहोस् 👋
@@ -431,7 +467,7 @@ export function HanumanChat() {
       )}
 
       <button
-        onClick={() => setOpen((o) => !o)}
+        onClick={open ? closeChat : openChat}
         aria-label={open ? 'Close chat' : 'Chat with Hanuman'}
         title="Hanuman सँग कुरा गर्नुहोस्"
         className="group relative flex h-16 w-16 items-center justify-center rounded-full bg-primary shadow-xl ring-4 ring-background transition-transform hover:scale-105"
