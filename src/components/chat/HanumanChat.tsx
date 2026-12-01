@@ -103,6 +103,9 @@ export function HanumanChat() {
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [busyText, setBusyText] = useState('');
+  // On a phone the keyboard hides half the screen. While it is up the chat takes exactly the visible part of the
+  // screen (top to keyboard), so the messages and the box you type in both stay on screen; the round button hides.
+  const [kb, setKb] = useState<{ top: number; height: number } | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const visitorRef = useRef('');
   const listRef = useRef<HTMLDivElement>(null);
@@ -127,6 +130,25 @@ export function HanumanChat() {
     setOpen(true);
     greetAloud();
   }, [greetAloud]);
+
+  useEffect(() => {
+    const v = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!open || !v) {
+      setKb(null);
+      return;
+    }
+    const update = () => {
+      const phone = !window.matchMedia(WIDE).matches;
+      setKb(phone && window.innerHeight - v.height > 120 ? { top: v.offsetTop, height: v.height } : null);
+    };
+    update();
+    v.addEventListener('resize', update);
+    v.addEventListener('scroll', update);
+    return () => {
+      v.removeEventListener('resize', update);
+      v.removeEventListener('scroll', update);
+    };
+  }, [open]);
 
   const closeChat = useCallback(() => {
     stopGreeting();
@@ -354,6 +376,7 @@ export function HanumanChat() {
       {open && (
         <section
           aria-label="Hanuman chat"
+          style={kb ? { position: 'fixed', top: kb.top, left: 0, right: 0, width: 'auto', height: kb.height, borderRadius: 0 } : undefined}
           className="flex flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl
                      w-[min(calc(100vw-2rem),340px)] h-[min(56dvh,460px)] sm:h-[min(600px,calc(100dvh-6.5rem))] sm:w-[380px]"
         >
@@ -511,6 +534,7 @@ export function HanumanChat() {
         </button>
       )}
 
+      {!kb && (
       <button
         onClick={open ? closeChat : openChat}
         aria-label={open ? 'Close chat' : 'Chat with Hanuman'}
@@ -528,6 +552,7 @@ export function HanumanChat() {
           </>
         )}
       </button>
+      )}
     </div>
   );
 }
