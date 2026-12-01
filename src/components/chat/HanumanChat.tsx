@@ -18,9 +18,11 @@ type Ask = { text?: string; bike?: string; audio?: string };
 const MAX_RECORD_S = 60;
 
 const STORE = 'hanuman-chat-v1';
+// The chat's first message, the same words the greeting says aloud. Hanuman's own version for this visitor (by
+// name when it knows them) replaces it once it arrives.
 const GREETING: Msg = {
   from: 'bot',
-  text: 'नमस्ते! 🙏 म Hanuman, G&G Auto को AI सहायक। कुन बाइक वा स्कुटर खोज्दै हुनुहुन्छ? बजेट भन्नुभयो भने छानेर देखाउँछु।',
+  text: 'नमस्ते, स्वागत छ! भन्नुहोस्, के सहयोग गरौं?',
 };
 const SUGGESTIONS = ['1 लाखमुनि स्कुटर', 'Bullet छ?', 'सोरुम कहाँ छ?', 'मेरो बाइक बेच्नु छ'];
 
@@ -141,6 +143,11 @@ export function HanumanChat() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && typeof d.audio === 'string' && d.audio.startsWith('data:audio/')) greetingSrc.current = d.audio;
+        // the first message says what the voice says ("नमस्ते, <name> जी, स्वागत छ! …"), in earlier chats too
+        const said = d && typeof d.text === 'string' ? d.text.trim() : '';
+        if (said && said.length <= 200) {
+          setMsgs((m) => (m.length && m[0].from === 'bot' && !m[0].cards ? [{ ...m[0], text: said }, ...m.slice(1)] : m));
+        }
       })
       .catch(() => {});
     const t = setTimeout(() => setHint(true), 6000);
