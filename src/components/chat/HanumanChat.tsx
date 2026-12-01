@@ -1,7 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import { MessageCircle, Mic, Send, Square, X } from 'lucide-react';
+import { bikePath, mayFollow, onlyBike, photosAsBikes, stockView } from '@/lib/chat-bikes';
 
 /**
  * The floating "Ask Hanuman" button. Hanuman is the same AI assistant that answers the Facebook page: stock,
@@ -10,12 +12,16 @@ import { MessageCircle, Mic, Send, Square, X } from 'lucide-react';
  *
  * Customers can also speak (the mic button: Hanuman hears it and answers in text and in Sagar's voice), and ask about
  * one bike: the "Ask Hanuman" button on a bike page (event "hanuman:ask") or on a card in the chat.
+ *
+ * Bikes are shown on the website itself: photos become a tile that opens the bike's page, and on a wide screen the
+ * page behind the chat switches to the bike a reply is about, or to the filtered list ("scooters up to Rs 50,000").
  */
 
 type Card = { id?: string; title: string; subtitle?: string; image_url?: string; buttons?: { url: string; title: string }[] };
 type Msg = { from: 'me' | 'bot'; text?: string; cards?: Card[]; image?: string; audio?: string; voice?: boolean };
 type Ask = { text?: string; bike?: string; audio?: string };
 const MAX_RECORD_S = 60;
+const WIDE = '(min-width: 768px)';                    // room for the page and the chat side by side
 
 const STORE = 'hanuman-chat-v1';
 // The chat's first message, the same words the greeting says aloud. Hanuman's own version for this visitor (by
@@ -68,6 +74,8 @@ function Linked({ text }: { text: string }) {
               ? 'यो बाइक हेर्नुहोस् →'
               : /\/inventory\/?$/.test(p)
                 ? 'सबै बाइक हेर्नुहोस् →'
+                : /\/inventory\?/.test(p)
+                  ? 'वेबसाइटमा यी बाइक हेर्नुहोस् →'
                 : /maps\.app\.goo\.gl|google\.[a-z.]+\/maps/.test(p)
                   ? 'नक्सा खोल्नुहोस् →'
                   : p.replace(/^https?:\/\//, '')}
@@ -81,6 +89,7 @@ function Linked({ text }: { text: string }) {
 }
 
 export function HanumanChat() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [visitor, setVisitor] = useState('');
@@ -209,7 +218,16 @@ export function HanumanChat() {
       const data = await res.json();
       const got: (Msg & { heard?: string })[] = data.messages || [];
       const heard = got.find((m) => typeof m.heard === 'string')?.heard;
-      const out: Msg[] = got.filter((m) => m.heard === undefined).map((m) => ({ ...m, from: 'bot' as const }));
+      const replies = got.filter((m) => m.heard === undefined);
+      const out: Msg[] = photosAsBikes(replies).map((m) => ({ ...m, from: 'bot' as const }));
+      const list = stockView(replies);
+      if (list) out.push({ from: 'bot', text: `https://hamroauto.com.np${list}` });      // the link, for phones too
+      const bike = list ? null : onlyBike(replies);
+      const show = list ?? (bike ? bikePath(bike) : null);
+      if (show && window.matchMedia(WIDE).matches && mayFollow(window.location.pathname)
+          && window.location.pathname + window.location.search !== show) {
+        router.push(show);                                 // show it on the website, the chat stays open
+      }
       setMsgs((m) => {
         const next = [...m];
         if (payload.audio) {
@@ -237,7 +255,7 @@ export function HanumanChat() {
       setBusy(false);
       setBusyText('');
     }
-  }, [stopGreeting]);
+  }, [stopGreeting, router]);
 
   const send = useCallback(
     (say: string) => {
@@ -316,6 +334,19 @@ export function HanumanChat() {
     setRecording(true);
   }, [ask, busy, recording, stopGreeting]);
 
+  // a link to this site's stock opens inside the page, so the chat and the conversation stay; on a phone the chat
+  // would cover the bike, so it closes
+  const openOnSite = (e: MouseEvent) => {
+    const a = (e.target as HTMLElement).closest('a');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const url = new URL(a.href, window.location.href);
+    const ours = url.origin === window.location.origin || /(^|\.)hamroauto\.com\.np$/.test(url.hostname);
+    if (!ours || !url.pathname.startsWith('/inventory')) return;
+    e.preventDefault();
+    router.push(url.pathname + url.search);
+    if (!window.matchMedia(WIDE).matches) closeChat();
+  };
+
   const fresh = msgs.length <= 1;
   if (!enabled) return null;                          // not set up on this server: no button at all
 
@@ -338,7 +369,7 @@ export function HanumanChat() {
             </button>
           </header>
 
-          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-muted/40 px-3 py-4 text-sm">
+          <div ref={listRef} onClick={openOnSite} className="flex-1 space-y-3 overflow-y-auto bg-muted/40 px-3 py-4 text-sm">
             {msgs.map((m, i) =>
               m.cards ? (
                 <div key={i} className="-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-1">

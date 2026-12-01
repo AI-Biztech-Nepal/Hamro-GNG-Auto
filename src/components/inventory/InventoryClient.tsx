@@ -1,10 +1,12 @@
 
 "use client"
 
+import { useSearchParams } from 'next/navigation';
 import { VehicleBrowser } from '@/components/inventory/VehicleBrowser';
 import { Vehicle } from '@/types/vehicle';
 
 export function InventoryClient({ vehicles }: { vehicles: Vehicle[] }) {
+  const query = useSearchParams().toString();   // a new link (from the chat, say) starts the filters afresh
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 sm:py-10 space-y-8">
       <div className="max-w-xl">
@@ -15,7 +17,7 @@ export function InventoryClient({ vehicles }: { vehicles: Vehicle[] }) {
         </p>
       </div>
 
-      <VehicleBrowser vehicles={vehicles} layout="sidebar" priorityCount={6} />
+      <VehicleBrowser key={query} vehicles={vehicles} layout="sidebar" priorityCount={6} />
     </div>
   );
 }

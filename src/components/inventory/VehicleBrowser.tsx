@@ -40,8 +40,9 @@ export function VehicleBrowser({ vehicles, priorityCount = 0, layout = 'bar' }: 
   // /inventory?type=scooter (or bike) opens on that tab.
   const [typeFilter, setTypeFilter] = useState(() => (['bike', 'scooter'].includes(params.get('type') || '') ? (params.get('type') as string) : 'all'));
   const [yearFilter, setYearFilter] = useState('all');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
+  // ...and ?min= / ?max= (whole rupees) open it on a budget
+  const [minPrice, setMinPrice] = useState(() => (params.get('min') || '').replace(/\D/g, '').slice(0, 9));
+  const [maxPrice, setMaxPrice] = useState(() => (params.get('max') || '').replace(/\D/g, '').slice(0, 9));
   // Links such as /inventory?brand=Honda or ?sort=price-low open the page already filtered.
   const [brandFilter, setBrandFilter] = useState(() => {
     const wanted = (params.get('brand') || '').toLowerCase();
@@ -64,7 +65,8 @@ export function VehicleBrowser({ vehicles, priorityCount = 0, layout = 'bar' }: 
       const matchesSearch = !q || [v.title, v.brand, v.model].some(s => s.toLowerCase().includes(q))
         || (plate.length >= 3 && /\d/.test(plate) && plateKey(v.registration_number || '').includes(plate));
       const matchesYear = yearFilter === 'all' || v.year === Number(yearFilter);
-      const matchesPrice = v.price >= min && v.price <= max;
+      // a sold bike carries no price, so it belongs in no budget
+      const matchesPrice = (!minPrice && !maxPrice) || (v.status !== 'sold' && v.price >= min && v.price <= max);
       const matchesType = typeFilter === 'all' || v.type === typeFilter;
       const matchesBrand = brandFilter === 'all' || v.brand === brandFilter;
       return matchesSearch && matchesType && matchesBrand && matchesYear && matchesPrice;
