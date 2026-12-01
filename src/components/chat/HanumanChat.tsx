@@ -29,7 +29,7 @@ const STORE = 'hanuman-chat-v1';
 // name when it knows them) replaces it once it arrives.
 const GREETING: Msg = {
   from: 'bot',
-  text: 'नमस्ते, स्वागत छ! भन्नुहोस्, के सहयोग गरौं?',
+  text: 'नमस्कार, हाम्रो जी एन्ड जी अटो इन्टरप्राइजेजमा तपाईंलाई स्वागत छ। म तपाईंलाई कसरी सहयोग गर्न सक्छु?',
 };
 const SUGGESTIONS = ['1 लाखमुनि स्कुटर', 'Bullet छ?', 'सोरुम कहाँ छ?', 'मेरो बाइक बेच्नु छ'];
 
