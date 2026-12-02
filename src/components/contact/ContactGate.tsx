@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from 'react';
 import { vehicleIdFromPath, vehiclePageUrl } from '@/lib/vehicle-link';
+import { TENANT } from '@/lib/tenant';
 
-const API_BASE = process.env.NEXT_PUBLIC_INVENTORY_API_URL || 'https://api.hamroauto.com.np';
+const API_BASE = process.env.NEXT_PUBLIC_INVENTORY_API_URL || TENANT.inventoryApi;
 
 interface Account {
   name: string;

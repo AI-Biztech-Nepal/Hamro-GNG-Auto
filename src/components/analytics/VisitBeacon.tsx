@@ -2,8 +2,9 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { TENANT } from '@/lib/tenant';
 
-const API_BASE = process.env.NEXT_PUBLIC_INVENTORY_API_URL || 'https://api.hamroauto.com.np';
+const API_BASE = process.env.NEXT_PUBLIC_INVENTORY_API_URL || TENANT.inventoryApi;
 
 /**
  * Reports each page view to the Auto-Stock-Manager backend, which shows them on its admin

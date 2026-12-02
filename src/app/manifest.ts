@@ -1,11 +1,12 @@
 import type { MetadataRoute } from 'next';
+import { TENANT } from '@/lib/tenant';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'G&G Auto Enterprises',
-    short_name: 'G&G Auto',
+    name: TENANT.siteName,
+    short_name: TENANT.shortName,
     description:
-      'Second-hand bikes and scooters in Nayabasti, Boudha, Kathmandu — inspected, fixed-price, with genuine paperwork.',
+      TENANT.tagline,
     start_url: '/',
     display: 'standalone',
     background_color: '#ffffff',

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { clientIp, rateLimited } from '@/lib/rate-limit';
+import { TENANT } from '@/lib/tenant';
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_INVENTORY_API_URL || 'https://api.hamroauto.com.np';
+  process.env.NEXT_PUBLIC_INVENTORY_API_URL || TENANT.inventoryApi;
 
 const ACTIONS = ['check', 'spin'] as const;
 

@@ -1,33 +1,33 @@
 
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://hamroauto.com.np'
-).replace(/\/$/, '');
+import { TENANT } from './tenant';
 
-export const GOOGLE_PLACE_ID = 'ChIJcRmLdk4b6zkRI2pToermlUw';
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || TENANT.siteUrl).replace(/\/$/, '');
+
+export const GOOGLE_PLACE_ID = TENANT.googlePlaceId;
 
 /** The showroom's Google review page (same link the Offers backend hands out as `review_url`). */
 export const GOOGLE_REVIEW_URL = `https://search.google.com/local/writereview?placeid=${GOOGLE_PLACE_ID}`;
 
 /** The showroom's Google Business Profile on Maps (reviews, photos, directions), built from the same place id. */
 export const GOOGLE_PROFILE_URL =
-  `https://www.google.com/maps/search/?api=1&query=Hamro%20G%26G%20Auto%20Enterprises&query_place_id=${GOOGLE_PLACE_ID}`;
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(TENANT.displayName)}&query_place_id=${GOOGLE_PLACE_ID}`;
 
 export const CONTACT_INFO = {
-  phone: '9860087161',
-  whatsapp: '9779851076875', // wa.me wants the country code; without +977 it dials a wrong number
-  email: 'chandan9808027608@gmail.com',
-  address: 'Nayabasti, Boudha',
-  addressLocality: 'Kathmandu',
-  region: 'Bagmati Province',
-  country: 'NP',
-  geo: { lat: 27.7114563, lng: 85.3689337 }, // showroom pin on Google Maps
-  mapsLink: 'https://maps.app.goo.gl/HVmWQXMgEefpc5rP7',
-  businessName: 'G&G AUTO Enterprises',
+  phone: TENANT.phone,
+  whatsapp: TENANT.whatsapp, // wa.me wants the country code; without +977 it dials a wrong number
+  email: TENANT.email,
+  address: TENANT.address,
+  addressLocality: TENANT.addressLocality,
+  region: TENANT.region,
+  country: TENANT.country,
+  geo: TENANT.geo, // showroom pin on Google Maps
+  mapsLink: TENANT.mapsLink,
+  businessName: TENANT.businessName,
   /** The registered company name (as on the registration certificate): shown wherever the legal owner is named. */
-  legalName: 'Hamro G&G auto Pvt. Ltd.',
-  facebook: 'https://www.facebook.com/hamrogngauto',
-  logoUrl: '/logo.png',
-  heroUrl: 'https://images.unsplash.com/photo-1622185135505-2d795003994a?q=80&w=1470&auto=format&fit=crop'
+  legalName: TENANT.legalName,
+  facebook: TENANT.facebook,
+  logoUrl: TENANT.logoUrl,
+  heroUrl: TENANT.heroUrl
 };
 
 /** Both outlets sit about 50 m apart on the same road in Nayabasti. Coordinates are the Google Maps pins. */

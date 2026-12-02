@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { clientIp, rateLimited } from '@/lib/rate-limit';
 import { SESSION_COOKIE, readSession } from '@/lib/session';
+import { TENANT } from '@/lib/tenant';
 
 /**
  * Same-origin relay for the Hanuman chat button. The key that lets this site talk to Hanuman stays on the
@@ -20,7 +21,7 @@ const DEFAULT_HANUMAN_URL = 'https://ais-mac-mini.tail8afa73.ts.net:8443';
 const hanumanUrl = () => (process.env.HANUMAN_URL || DEFAULT_HANUMAN_URL).trim().replace(/\/$/, '');
 const hanumanKey = () => (process.env.HANUMAN_WEB_KEY || '').trim();
 export const dynamic = 'force-dynamic';
-const SITE = 'hamroauto.com.np';
+const SITE = TENANT.hanumanSite;
 
 const schema = z.object({
   visitor: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),

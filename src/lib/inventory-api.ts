@@ -4,9 +4,10 @@
  * managed from that backend's own admin panel.
  */
 import type { Vehicle } from '@/types/vehicle';
+import { TENANT } from '@/lib/tenant';
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_INVENTORY_API_URL || 'https://api.hamroauto.com.np';
+  process.env.NEXT_PUBLIC_INVENTORY_API_URL || TENANT.inventoryApi;
 
 /**
  * Hard ceiling on any single backend request. Without this a slow or

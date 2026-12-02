@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { clientIp, rateLimited } from '@/lib/rate-limit';
+import { TENANT } from '@/lib/tenant';
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_INVENTORY_API_URL || 'https://api.hamroauto.com.np';
+  process.env.NEXT_PUBLIC_INVENTORY_API_URL || TENANT.inventoryApi;
 
 // Six compressed photos are ~1.5MB of base64; anything far above that is abuse.
 const MAX_BODY_BYTES = 3_000_000;

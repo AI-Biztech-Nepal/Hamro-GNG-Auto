@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChatSignIn, REOPEN_CHAT } from './ChatSignIn';
+import { TENANT } from '@/lib/tenant';
 import { MessageCircle, Mic, Send, Square, X } from 'lucide-react';
 import { bikePath, mayFollow, onlyBike, photosAsBikes, stockView } from '@/lib/chat-bikes';
 
@@ -297,7 +298,7 @@ export function HanumanChat() {
       const replies = got.filter((m) => m.heard === undefined);
       const out: Msg[] = photosAsBikes(replies).map((m) => ({ ...m, from: 'bot' as const }));
       const list = stockView(replies);
-      if (list) out.push({ from: 'bot', text: `https://hamroauto.com.np${list}` });      // the link, for phones too
+      if (list) out.push({ from: 'bot', text: `${TENANT.siteUrl}${list}` });      // the link, for phones too
       const bike = list ? null : onlyBike(replies);        // a list is still talking, even a list of one
       if (bike && window.matchMedia(WIDE).matches && mayFollow(window.location.pathname) && window.location.pathname !== bikePath(bike)) {
         router.push(bikePath(bike));                      // one bike is picked: show it, the chat stays open
@@ -340,7 +341,7 @@ export function HanumanChat() {
           from: 'bot',
           text: slow
             ? 'धेरै सन्देश आयो, एकछिन पर्खेर फेरि लेख्नुहोस्।'
-            : 'माफ गर्नुहोस्, अहिले जवाफ दिन सकिएन। कृपया 9860087161 मा फोन गर्नुहोस् वा केही बेरपछि फेरि लेख्नुहोस्।',
+            : TENANT.chatDownMessage,
         },
       ]);
     } finally {
@@ -495,7 +496,7 @@ export function HanumanChat() {
             <img src="/hanuman.png" alt="" className="h-9 w-9 rounded-full bg-white object-cover" />
             <div className="min-w-0 flex-1">
               <p className="font-semibold leading-tight">Hanuman</p>
-              <p className="text-xs opacity-80">G&amp;G Auto को AI सहायक · नेपाली वा English</p>
+              <p className="text-xs opacity-80">{TENANT.chatSubtitle}</p>
             </div>
             <button onClick={closeChat} aria-label="Close chat" className="rounded-full p-1.5 hover:bg-white/15">
               <X className="h-5 w-5" />

@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { clientIp, rateLimited } from '@/lib/rate-limit';
 import { setSessionCookie } from '@/lib/session';
+import { TENANT } from '@/lib/tenant';
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 const API_BASE =
-  process.env.NEXT_PUBLIC_INVENTORY_API_URL || 'https://api.hamroauto.com.np';
+  process.env.NEXT_PUBLIC_INVENTORY_API_URL || TENANT.inventoryApi;
 
 /**
  * Records the account under Marketing > Leads > Accounts. The backend keeps one entry per email, so signing in again adds nothing.
