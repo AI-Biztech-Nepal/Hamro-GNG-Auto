@@ -31,6 +31,7 @@ const schema = z.object({
   after: z.number().int().min(0).optional(),
   poll: z.literal(1).optional(),
   greet: z.literal(1).optional(),
+  retry: z.literal(1).optional(),      // the same page load asking again for the greeting (its voice was still being made)
   voice: z.string().trim().min(1).max(600).optional(),      // a reply the page just showed: asks for it in Sagar's voice
 });
 
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
   if (!body.success || (!body.data.poll && !body.data.greet && !body.data.text && !body.data.bike && !body.data.audio && !body.data.voice)) {
     return new NextResponse(null, { status: 400 });
   }
-  const { text, after, poll, bike, audio, greet, voice } = body.data;
+  const { text, after, poll, bike, audio, greet, voice, retry } = body.data;
   const user = readSession(request.cookies.get(SESSION_COOKIE)?.value);
   const visitor = user ? 'g-' + createHash('sha256').update(user.sub).digest('hex').slice(0, 32) : body.data.visitor;
   const person = user
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest) {
       const res = await fetch(`${HANUMAN_URL}/web/greeting`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ site: SITE, visitor, ...person }),
+        body: JSON.stringify({ site: SITE, visitor, retry: Boolean(retry), ...person }),
         signal: AbortSignal.timeout(10_000),
         cache: 'no-store',
       });

@@ -177,7 +177,7 @@ export function HanumanChat() {
       fetch('/api/hanuman', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ visitor: s.visitor, greet: 1 }),
+        body: JSON.stringify({ visitor: s.visitor, greet: 1, ...(left < 2 ? { retry: 1 } : {}) }),
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
