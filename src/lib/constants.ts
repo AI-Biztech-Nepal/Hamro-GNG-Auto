@@ -14,7 +14,7 @@ export const GOOGLE_PROFILE_URL =
 
 export const CONTACT_INFO = {
   phone: '9860087161',
-  whatsapp: '9779808027608', // wa.me wants the country code; without +977 it dials a wrong number
+  whatsapp: '9779851076875', // wa.me wants the country code; without +977 it dials a wrong number
   email: 'chandan9808027608@gmail.com',
   address: 'Nayabasti, Boudha',
   addressLocality: 'Kathmandu',
