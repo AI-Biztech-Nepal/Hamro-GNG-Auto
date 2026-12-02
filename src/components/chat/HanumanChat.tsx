@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { ChatSignIn, REOPEN_CHAT } from './ChatSignIn';
 import { MessageCircle, Mic, Send, Square, X } from 'lucide-react';
 import { bikePath, mayFollow, onlyBike, photosAsBikes, stockView } from '@/lib/chat-bikes';
 
@@ -93,6 +94,7 @@ export function HanumanChat() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);   // undefined until /api/auth/me has answered
   const [visitor, setVisitor] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([GREETING]);
   const [last, setLast] = useState(0);
@@ -159,6 +161,19 @@ export function HanumanChat() {
     stopGreeting();
     setOpen(false);
   }, [stopGreeting]);
+
+  useEffect(() => {
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((u) => setSignedIn(Boolean(u)))
+      .catch(() => setSignedIn(false));
+    try {
+      if (sessionStorage.getItem(REOPEN_CHAT)) {
+        sessionStorage.removeItem(REOPEN_CHAT);
+        setOpen(true);                                  // they signed in from the chat: the page reloaded once, now the chat is open again
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     const s = load();
@@ -267,6 +282,11 @@ export function HanumanChat() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ visitor: who, ...payload }),
       });
+      if (res.status === 401) {
+        setSignedIn(false);                              // the sign-in ended or never happened: show the Google button
+        setMsgs((m) => m.filter((x) => x !== mine));
+        return;
+      }
       if (res.status === 429) throw new Error('slow');
       if (!res.ok) throw new Error('down');
       const data = await res.json();
@@ -480,6 +500,10 @@ export function HanumanChat() {
             </button>
           </header>
 
+          {signedIn === false ? (
+            <ChatSignIn />
+          ) : (
+            <>
           <div ref={listRef} onClick={openOnSite} className="flex-1 space-y-3 overflow-y-auto bg-muted/40 px-3 py-4 text-sm">
             {msgs.map((m, i) =>
               m.cards ? (
@@ -616,6 +640,8 @@ export function HanumanChat() {
             </button>
           </form>
           <p className="bg-background pb-2 text-center text-[10px] text-muted-foreground">AI ले जवाफ दिन्छ · मूल्य र उपलब्धता सोरुममा पक्का गर्नुहोस्</p>
+            </>
+          )}
         </section>
       )}
 

@@ -58,6 +58,8 @@ export async function POST(request: NextRequest) {
   }
   const { text, after, poll, bike, audio, greet, voice, retry } = body.data;
   const user = readSession(request.cookies.get(SESSION_COOKIE)?.value);
+  // the chat is for people signed in with Google: Hanuman knows them by name and again on a new phone
+  if (!user && !greet && !poll) return NextResponse.json({ error: 'signin' }, { status: 401 });
   const visitor = user ? 'g-' + createHash('sha256').update(user.sub).digest('hex').slice(0, 32) : body.data.visitor;
   const person = user
     ? {
