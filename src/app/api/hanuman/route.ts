@@ -31,6 +31,7 @@ const schema = z.object({
   after: z.number().int().min(0).optional(),
   poll: z.literal(1).optional(),
   greet: z.literal(1).optional(),
+  voice: z.string().trim().min(1).max(600).optional(),      // a reply the page just showed: asks for it in Sagar's voice
 });
 
 /** Whether the chat button should show: only when this server can reach Hanuman. */
@@ -51,10 +52,10 @@ export async function POST(request: NextRequest) {
   } catch {
     return new NextResponse(null, { status: 400 });
   }
-  if (!body.success || (!body.data.poll && !body.data.greet && !body.data.text && !body.data.bike && !body.data.audio)) {
+  if (!body.success || (!body.data.poll && !body.data.greet && !body.data.text && !body.data.bike && !body.data.audio && !body.data.voice)) {
     return new NextResponse(null, { status: 400 });
   }
-  const { text, after, poll, bike, audio, greet } = body.data;
+  const { text, after, poll, bike, audio, greet, voice } = body.data;
   const user = readSession(request.cookies.get(SESSION_COOKIE)?.value);
   const visitor = user ? 'g-' + createHash('sha256').update(user.sub).digest('hex').slice(0, 32) : body.data.visitor;
   const person = user
@@ -74,6 +75,22 @@ export async function POST(request: NextRequest) {
         headers,
         body: JSON.stringify({ site: SITE, visitor, ...person }),
         signal: AbortSignal.timeout(10_000),
+        cache: 'no-store',
+      });
+      return NextResponse.json(res.ok ? await res.json() : { audio: '' }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch {
+      return NextResponse.json({ audio: '' });
+    }
+  }
+  if (voice) {
+    // the written reply is already on screen; the clip follows. A missing clip is fine: the words are the answer
+    if (rateLimited(`hanuman:voice:${ip}`, 60, 10 * 60_000)) return NextResponse.json({ audio: '' });
+    try {
+      const res = await fetch(`${HANUMAN_URL}/web/voice`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ site: SITE, visitor, text: voice }),
+        signal: AbortSignal.timeout(60_000),
         cache: 'no-store',
       });
       return NextResponse.json(res.ok ? await res.json() : { audio: '' }, { headers: { 'Cache-Control': 'no-store' } });

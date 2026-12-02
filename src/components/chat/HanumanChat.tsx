@@ -283,6 +283,24 @@ export function HanumanChat() {
       });
       const voice = out.find((m) => m.audio)?.audio;
       if (voice) new Audio(voice).play().catch(() => {});      // the browser may block it: the player stays in the chat
+      else if (!payload.audio) {
+        // a typed question: the words are already on screen; the same answer in Sagar's voice follows, at once, and plays by itself
+        const said = out.filter((m) => m.text && !m.audio).map((m) => m.text).join(' ').slice(0, 600);
+        if (said) {
+          fetch('/api/hanuman', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ visitor: who, voice: said }),
+          })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((v) => {
+              if (!v || typeof v.audio !== 'string' || !v.audio.startsWith('data:audio/')) return;
+              setMsgs((m) => [...m, { from: 'bot', audio: v.audio, at: Date.now() }]);
+              new Audio(v.audio).play().catch(() => {});
+            })
+            .catch(() => {});
+        }
+      }
       if (data.last) setLast(Number(data.last));
     } catch (e) {
       const slow = e instanceof Error && e.message === 'slow';
