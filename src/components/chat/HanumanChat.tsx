@@ -106,6 +106,7 @@ export function HanumanChat() {
   const [seconds, setSeconds] = useState(0);
   const [dictating, setDictating] = useState(false);      // the mic is writing what they say straight into the message box
   const speech = useRef<any>(null);                         // eslint-disable-line @typescript-eslint/no-explicit-any
+  const signedInRef = useRef(false);                       // read by the greeting that plays on the tap
   const greetingShown = useRef('');                         // the welcome-back line already written at the bottom of this chat
   const greetingText = useRef('');                          // the words of this visitor's spoken greeting
   const greetingNamed = useRef(false);                      // the greeting we hold already has their name: a later one without it must not replace it
@@ -128,6 +129,7 @@ export function HanumanChat() {
   // called from the tap that opens the chat, so the browser lets it play
   const greetAloud = useCallback(() => {
     greetingRef.current?.pause();                       // a quick close-and-reopen must not play two at once
+    if (!signedInRef.current) return;                   // not signed in: the chat only asks for the sign-in, it does not speak
     const a = new Audio(greetingSrc.current || GREETING_AUDIO);
     greetingRef.current = a;
     a.play().catch(() => {});                           // blocked or no sound: the written greeting is there
@@ -165,7 +167,7 @@ export function HanumanChat() {
   useEffect(() => {
     fetch('/api/auth/me', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((u) => setSignedIn(Boolean(u)))
+      .then((u) => { signedInRef.current = Boolean(u); setSignedIn(Boolean(u)); })
       .catch(() => setSignedIn(false));
     try {
       if (sessionStorage.getItem(REOPEN_CHAT)) {
@@ -500,7 +502,7 @@ export function HanumanChat() {
             </button>
           </header>
 
-          {signedIn === false ? (
+          {signedIn !== true ? (
             <ChatSignIn />
           ) : (
             <>
