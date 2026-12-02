@@ -45,7 +45,7 @@ const HAMRO: Tenant = {
   legalName: 'Hamro G&G auto Pvt. Ltd.',
   displayName: 'Hamro G&G Auto Enterprises',
   tagline: 'Second-hand bikes and scooters in Nayabasti, Boudha, Kathmandu — inspected, fixed-price, with genuine paperwork.',
-  phone: '9860087161',
+  phone: '9851076875',
   whatsapp: '9779851076875',  // wa.me wants the country code; without +977 it dials a wrong number
   email: 'chandan9808027608@gmail.com',
   address: 'Nayabasti, Boudha',
@@ -61,7 +61,7 @@ const HAMRO: Tenant = {
   inventoryApi: 'https://api.hamroauto.com.np',
   hanumanSite: 'hamroauto.com.np',
   chatSubtitle: 'G&G Auto को AI सहायक · नेपाली वा English',
-  chatDownMessage: 'माफ गर्नुहोस्, अहिले जवाफ दिन सकिएन। कृपया 9860087161 मा फोन गर्नुहोस् वा केही बेरपछि फेरि लेख्नुहोस्।',
+  chatDownMessage: 'माफ गर्नुहोस्, अहिले जवाफ दिन सकिएन। कृपया 9851076875 मा फोन गर्नुहोस् वा केही बेरपछि फेरि लेख्नुहोस्।',
 };
 
 const TENANTS: Record<string, Tenant> = { [HAMRO.domain]: HAMRO };
