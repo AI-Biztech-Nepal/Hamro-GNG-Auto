@@ -104,6 +104,7 @@ export function HanumanChat() {
   const [seconds, setSeconds] = useState(0);
   const [dictating, setDictating] = useState(false);      // the mic is writing what they say straight into the message box
   const speech = useRef<any>(null);                         // eslint-disable-line @typescript-eslint/no-explicit-any
+  const greetingShown = useRef('');                         // the welcome-back line already written at the bottom of this chat
   const greetingText = useRef('');                          // the words of this visitor's spoken greeting
   const greetingNamed = useRef(false);                      // the greeting we hold already has their name: a later one without it must not replace it
   const [busyText, setBusyText] = useState('');
@@ -133,9 +134,6 @@ export function HanumanChat() {
   const openChat = useCallback(() => {
     setOpen(true);
     greetAloud();
-    // coming back to an earlier conversation: what the voice says is written again at the bottom, not only at the top
-    const g = greetingText.current;
-    setMsgs((m) => (g && m.length > 1 && !(m[m.length - 1].from === 'bot' && m[m.length - 1].text === g) ? [...m, { from: 'bot', text: g }] : m));
   }, [greetAloud]);
 
   useEffect(() => {
@@ -191,7 +189,17 @@ export function HanumanChat() {
           const said = d && typeof d.text === 'string' ? d.text.trim() : '';
           if (said && said.length <= 200) greetingText.current = said;
           if (said && said.length <= 200) {
-            setMsgs((m) => (m.length && m[0].from === 'bot' && !m[0].cards ? [{ ...m[0], text: said }, ...m.slice(1)] : m));
+            // coming back to an earlier conversation: the welcome back is also written at the bottom, as a new message with its
+            // time (once per page load; a later, named version replaces it), whether or not the chat is open yet
+            setMsgs((m) => {
+              const top = m.length && m[0].from === 'bot' && !m[0].cards ? [{ ...m[0], text: said }, ...m.slice(1)] : m;
+              if (top.length < 2) return top;
+              const prev = greetingShown.current;
+              const i = prev ? top.map((x) => x.from === 'bot' && x.text === prev).lastIndexOf(true) : -1;
+              greetingShown.current = said;
+              if (i >= 0) return top.map((x, j) => (j === i ? { ...x, text: said } : x));
+              return top[top.length - 1].from === 'bot' && top[top.length - 1].text === said ? top : [...top, { from: 'bot' as const, text: said, at: Date.now() }];
+            });
           }
           if (d && d.pending && left > 0) setTimeout(() => loadGreeting(left - 1), 25_000);
         })
