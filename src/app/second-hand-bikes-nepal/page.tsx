@@ -5,18 +5,18 @@ import { fetchInventory } from '@/lib/inventory-api';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Second Hand Bikes in Nepal: Price, Honda, Yamaha, Bajaj',
+  title: 'Second Hand Bike Price in Nepal: Honda, Yamaha, Bajaj',
   description:
-    'Buy a second hand motorcycle in Kathmandu, Nepal. Inspected Honda, Yamaha, Bajaj, TVS and more at fixed prices, with genuine paperwork and exchange. See today\'s prices at G&G Auto, Boudha.',
+    'Buy a second hand motorcycle in Kathmandu, Nepal. Inspected Honda, Yamaha, Bajaj, TVS and more at fixed prices, with genuine paperwork and exchange. See today\'s prices at G&G Auto (GnG Auto), Boudha.',
   alternates: { canonical: '/second-hand-bikes-nepal' },
-  openGraph: { title: 'Second Hand Bikes in Nepal | G&G Auto Enterprises', url: '/second-hand-bikes-nepal', type: 'website' },
+  openGraph: { title: 'Second Hand Bike Price in Nepal | G&G Auto Enterprises', url: '/second-hand-bikes-nepal', type: 'website' },
 };
 
 const content: LandingContent = {
   kind: 'bike',
   path: '/second-hand-bikes-nepal',
   plural: 'bikes',
-  h1: 'Second Hand Bikes in Nepal',
+  h1: 'Second Hand Bike Price in Nepal',
   intro: [
     'Looking for a second hand bike in Kathmandu? Hamro G&G Auto Enterprises in Nayabasti, Boudha, sells inspected, reconditioned motorcycles at fixed, fair prices. Every bike on this page is on our showroom floor today.',
     'Below you can see what is in stock, what second hand bikes cost in Nepal right now, and what to check before you buy.',

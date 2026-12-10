@@ -5,18 +5,18 @@ import { fetchInventory } from '@/lib/inventory-api';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Second Hand Scooters in Nepal: Price, Honda Dio, Vespa',
+  title: 'Second Hand Scooter Price in Nepal: Honda Dio, Vespa',
   description:
-    'Buy a second hand scooter in Kathmandu, Nepal. Inspected Honda Dio, Aviator, Yamaha RayZR, Vespa and more at fixed prices, with genuine paperwork and exchange. See today\'s prices at G&G Auto, Boudha.',
+    'Buy a second hand scooter in Kathmandu, Nepal. Inspected Honda Dio, Aviator, Yamaha RayZR, Vespa and more at fixed prices, with genuine paperwork and exchange. See today\'s prices at G&G Auto (GnG Auto), Boudha.',
   alternates: { canonical: '/second-hand-scooters-nepal' },
-  openGraph: { title: 'Second Hand Scooters in Nepal | G&G Auto Enterprises', url: '/second-hand-scooters-nepal', type: 'website' },
+  openGraph: { title: 'Second Hand Scooter Price in Nepal | G&G Auto Enterprises', url: '/second-hand-scooters-nepal', type: 'website' },
 };
 
 const content: LandingContent = {
   kind: 'scooter',
   path: '/second-hand-scooters-nepal',
   plural: 'scooters',
-  h1: 'Second Hand Scooters in Nepal',
+  h1: 'Second Hand Scooter Price in Nepal',
   intro: [
     'Looking for a second hand scooter in Kathmandu? Hamro G&G Auto Enterprises in Nayabasti, Boudha, sells inspected, reconditioned scooters at fixed, fair prices. Every scooter on this page is on our showroom floor today.',
     'Scooters are the easiest way to get around Kathmandu: light in traffic, easy on fuel and simple to ride. Below you can see what is in stock, what second hand scooters cost in Nepal right now, and what to check before you buy.',

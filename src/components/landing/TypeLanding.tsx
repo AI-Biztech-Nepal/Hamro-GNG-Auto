@@ -107,28 +107,9 @@ export function TypeLanding({ content, vehicles }: { content: LandingContent; ve
         </dl>
       )}
 
-      {/* Stock */}
-      <section aria-labelledby="stock" className="mt-12">
-        <div className="mb-5 flex items-end justify-between gap-3 border-b border-border pb-2">
-          <h2 id="stock" className="font-headline text-xl font-bold tracking-tight md:text-2xl">Second hand {content.plural} available now</h2>
-          <Link href={`/inventory?type=${content.kind}`} className="flex shrink-0 items-center gap-1 text-sm font-semibold text-brand hover:underline">
-            See all <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-        {shown.length > 0 ? (
-          <div className={GRID}>
-            {shown.map((v, i) => <BikeCard key={v.id} vehicle={v} isPriority={i < 4} keepRatio />)}
-          </div>
-        ) : (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            No {content.plural} are listed right now. Call us on {CONTACT_INFO.phone}: stock changes every day.
-          </p>
-        )}
-      </section>
-
       {/* Price guide, built from the stock above */}
       {byBrand.length > 0 && (
-        <section aria-labelledby="prices" className="mt-14 max-w-3xl">
+        <section aria-labelledby="prices" className="mt-10 max-w-3xl">
           <h2 id="prices" className="font-headline text-xl font-bold tracking-tight md:text-2xl">Second hand {content.kind} price in Nepal</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             What our {content.plural} cost today, by make. These are the real, fixed prices of the {content.plural} on our floor,
@@ -152,6 +133,25 @@ export function TypeLanding({ content, vehicles }: { content: LandingContent; ve
           </div>
         </section>
       )}
+
+      {/* Stock */}
+      <section aria-labelledby="stock" className="mt-12">
+        <div className="mb-5 flex items-end justify-between gap-3 border-b border-border pb-2">
+          <h2 id="stock" className="font-headline text-xl font-bold tracking-tight md:text-2xl">Second hand {content.plural} available now</h2>
+          <Link href={`/inventory?type=${content.kind}`} className="flex shrink-0 items-center gap-1 text-sm font-semibold text-brand hover:underline">
+            See all <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        {shown.length > 0 ? (
+          <div className={GRID}>
+            {shown.map((v, i) => <BikeCard key={v.id} vehicle={v} isPriority={i < 4} keepRatio />)}
+          </div>
+        ) : (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            No {content.plural} are listed right now. Call us on {CONTACT_INFO.phone}: stock changes every day.
+          </p>
+        )}
+      </section>
 
       {/* Why us */}
       <section aria-labelledby="why" className="mt-14">

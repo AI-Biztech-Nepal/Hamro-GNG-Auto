@@ -30,6 +30,9 @@ export function Footer({ settings }: { settings: SiteSettings }) {
           <p className="text-sm text-white/70 leading-relaxed">
             Second-hand bikes and scooters in {address.split(',')[0]} &mdash; sales, exchange and servicing under one roof.
           </p>
+          <p className="text-sm text-white/70 leading-relaxed">
+            Hamro G&amp;G Auto, also known as GnG Auto or G and G Auto, is a second-hand bike and scooter showroom in Boudha, Kathmandu.
+          </p>
           <div className="flex gap-4">
             <a href={CONTACT_INFO.facebook} target="_blank" rel="noopener noreferrer" className="bg-white/10 p-2 rounded-full hover:bg-white/20 transition-colors">
               <Facebook className="w-5 h-5" />
