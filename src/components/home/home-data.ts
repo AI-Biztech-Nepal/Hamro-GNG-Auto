@@ -41,6 +41,8 @@ const newestFirst = (a: Vehicle, b: Vehicle) => new Date(b.created_at).getTime()
 /** The first price row ends here; each row after it covers the next BAND_STEP. */
 export const BAND_STEP = 50000;
 const RAIL_SIZE = 12;
+/** Above this price there is one row, "More than 2.5 lakh", instead of further 50k steps. */
+const OPEN_FROM = 250000;
 /** Above this price a vehicle is in the Premium series, not in a price row. */
 export const PREMIUM_FROM = 400000;
 /** How long a bike counts as a fresh arrival. */
@@ -54,7 +56,7 @@ export type Band = { min: number; max: number; title: string; bikes: Vehicle[] }
  * The home page rows, built from the real stock. Only vehicles with a photo appear (photoless ones are kept off the
  * homepage until staff add one).
  *  - Most popular: ranked by how often each bike's page was opened in the last 30 days.
- *  - Price rows: under 1 lakh, then 1 to 1.5 lakh, 1.5 to 2 lakh and so on up to 4 lakh. A bike is in one of them only.
+ *  - Price rows: under 1 lakh, then 1 to 1.5, 1.5 to 2, 2 to 2.5 and one row for more than 2.5 lakh. A bike is in one of them only.
  *  - Premium series: everything above PREMIUM_FROM, all of it.
  *  - Scooters and bikes: newest first.
  * In every row the bikes this visitor has not been shown yet come first (`seen`), and a bike already in a row above
@@ -80,11 +82,14 @@ export function buildRails(all: Vehicle[], seen: Seen = {}) {
 
   const bands: Band[] = [];
   const top = priced.length ? priced[priced.length - 1].price : 0;
-  for (let min = 0, max = BUDGET_CAP; min < Math.min(top, PREMIUM_FROM); min = max, max += BAND_STEP) {
+  for (let min = 0, max = BUDGET_CAP; min < Math.min(top, OPEN_FROM); min = max, max += BAND_STEP) {
     const pool = priced.filter(v => v.price > min && v.price <= max);
     if (!pool.length) continue;
     bands.push({ min, max, title: min ? `NPR ${min / 100000} to ${lakh(max)}` : `Under NPR ${lakh(max)}`, bikes: take(pool) });
   }
+
+  const over = priced.filter(v => v.price > OPEN_FROM && v.price <= PREMIUM_FROM);
+  if (over.length) bands.push({ min: OPEN_FROM, max: PREMIUM_FROM, title: `More than NPR ${lakh(OPEN_FROM)}`, bikes: take(over) });
 
   const premium = unseenFirst(priced.filter(v => v.price > PREMIUM_FROM), seen);
   premium.forEach(v => shown.add(v.id));
