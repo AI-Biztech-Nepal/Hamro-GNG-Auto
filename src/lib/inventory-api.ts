@@ -53,12 +53,17 @@ const daysSince = (date: string | null | undefined): number | null => {
   return Math.max(0, Math.round((today - sold) / 86_400_000));
 };
 
-// models sold as scooters, used only when the stock record has no type
+// Models that are one or the other, whatever the stock record says: staff sometimes pick the wrong type
 const SCOOTER_MODELS = /\b(dio|aviator|grazia|ray ?zr|ntorq|access|burgman|vespa|apr[il]+i?a|ital?i?jet|gusto|duet|dash|destiny|pleasure|fascino|alfh?a|alpha|let'?s|jupiter|activa)\b/i;
+const BIKE_MODELS = /\b(discover|pulsar|shine|cbz|cd ?100|ct ?100|platina|unicorn|hornet|apache|ronin|splendor|passion|glamour|hunk|xtreme|karizma|fz|fzs|r15|duke|gixxer|avenger|enfield|himalayan|crux|saluto)\b/i;
 
-/** The recorded type; a record without one is read from its model name, so it still appears under Bikes or Scooters. */
-const typeOf = (v: PublicVehicle): 'bike' | 'scooter' =>
-  v.type === 'bike' || v.type === 'scooter' ? v.type : SCOOTER_MODELS.test(`${v.brand} ${v.model}`) ? 'scooter' : 'bike';
+/** The model name decides where it can; else the recorded type, so every vehicle appears under Bikes or Scooters. */
+const typeOf = (v: PublicVehicle): 'bike' | 'scooter' => {
+  const name = `${v.brand} ${v.model}`;
+  if (SCOOTER_MODELS.test(name)) return 'scooter';
+  if (BIKE_MODELS.test(name)) return 'bike';
+  return v.type === 'scooter' ? 'scooter' : 'bike';
+};
 
 function toDescription(v: PublicVehicle): string {
   return [

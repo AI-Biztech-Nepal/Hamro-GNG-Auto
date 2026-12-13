@@ -41,6 +41,7 @@ const newestFirst = (a: Vehicle, b: Vehicle) => new Date(b.created_at).getTime()
 /** The first price row ends here; each row after it covers the next BAND_STEP. */
 export const BAND_STEP = 50000;
 const RAIL_SIZE = 12;
+const ROW_AT_LEAST = 4;
 /** Above this price there is one row, "More than 2.5 lakh", instead of further 50k steps. */
 const OPEN_FROM = 250000;
 /** Above this price a vehicle is in the Premium series, not in a price row. */
@@ -60,7 +61,7 @@ export type Band = { min: number; max: number; title: string; bikes: Vehicle[] }
  *  - Premium series: everything above PREMIUM_FROM, all of it.
  *  - Scooters and bikes: newest first.
  * In every row the bikes this visitor has not been shown yet come first (`seen`), and a bike already in a row above
- * is left out of the ones below, unless that would empty the row.
+ * is left out of the ones below, unless that would leave the row with fewer than four.
  */
 export function buildRails(all: Vehicle[], seen: Seen = {}) {
   const list = all.filter(v => v.has_photos && v.status !== 'sold');
@@ -69,8 +70,10 @@ export function buildRails(all: Vehicle[], seen: Seen = {}) {
 
   const shown = new Set<string>();
   const take = (pool: Vehicle[]) => {
-    const others = pool.filter(v => !shown.has(v.id));
-    const row = unseenFirst(others.length ? others : pool, seen).slice(0, RAIL_SIZE);
+    const others = unseenFirst(pool.filter(v => !shown.has(v.id)), seen).slice(0, RAIL_SIZE);
+    // a row of one or two looks broken, so it is filled up with bikes from the rows above
+    const again = unseenFirst(pool.filter(v => shown.has(v.id)), seen).slice(0, Math.max(0, ROW_AT_LEAST - others.length));
+    const row = [...others, ...again];
     row.forEach(v => shown.add(v.id));
     return row;
   };
