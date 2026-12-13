@@ -8,7 +8,7 @@ import type { Vehicle } from '@/types/vehicle';
 import type { SiteSettings } from '@/lib/inventory-api';
 import { BrandGrid } from '@/components/home/BrandGrid';
 import { BikeSectionRail } from '@/components/home/BikeSectionRail';
-import { buildRails } from '@/components/home/home-data';
+import { buildRails, PREMIUM_FROM } from '@/components/home/home-data';
 import { seenBeforeThisVisit, type Seen } from '@/lib/seen-bikes';
 import { ServicesHero } from '@/components/home/ServicesHero';
 
@@ -54,6 +54,14 @@ export function HomeClient({ vehicles }: { vehicles: Vehicle[]; settings: SiteSe
               track={!!seen}
             />
           ))}
+          <BikeSectionRail
+            title="Premium series"
+            subtitle="Above NPR 4 lakh"
+            bikes={rails.premium}
+            badges={rails.badges}
+            viewAllLink={`/inventory?min=${PREMIUM_FROM + 1}&sort=price-low`}
+            track={!!seen}
+          />
           <BikeSectionRail
             title="Second hand scooters"
             subtitle="Inspected scooters on our showroom floor, newest first"

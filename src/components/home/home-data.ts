@@ -41,6 +41,8 @@ const newestFirst = (a: Vehicle, b: Vehicle) => new Date(b.created_at).getTime()
 /** The first price row ends here; each row after it covers the next BAND_STEP. */
 export const BAND_STEP = 50000;
 const RAIL_SIZE = 12;
+/** Above this price a vehicle is in the Premium series, not in a price row. */
+export const PREMIUM_FROM = 400000;
 /** How long a bike counts as a fresh arrival. */
 export const FRESH_DAYS = 30;
 
@@ -52,7 +54,8 @@ export type Band = { min: number; max: number; title: string; bikes: Vehicle[] }
  * The home page rows, built from the real stock. Only vehicles with a photo appear (photoless ones are kept off the
  * homepage until staff add one).
  *  - Most popular: ranked by how often each bike's page was opened in the last 30 days.
- *  - Price rows: under 1 lakh, then 1 to 1.5 lakh, 1.5 to 2 lakh and so on. A bike is in one of them only.
+ *  - Price rows: under 1 lakh, then 1 to 1.5 lakh, 1.5 to 2 lakh and so on up to 4 lakh. A bike is in one of them only.
+ *  - Premium series: everything above PREMIUM_FROM, all of it.
  *  - Scooters and bikes: newest first.
  * In every row the bikes this visitor has not been shown yet come first (`seen`), and a bike already in a row above
  * is left out of the ones below, unless that would empty the row.
@@ -77,11 +80,14 @@ export function buildRails(all: Vehicle[], seen: Seen = {}) {
 
   const bands: Band[] = [];
   const top = priced.length ? priced[priced.length - 1].price : 0;
-  for (let min = 0, max = BUDGET_CAP; min < top; min = max, max += BAND_STEP) {
+  for (let min = 0, max = BUDGET_CAP; min < Math.min(top, PREMIUM_FROM); min = max, max += BAND_STEP) {
     const pool = priced.filter(v => v.price > min && v.price <= max);
     if (!pool.length) continue;
     bands.push({ min, max, title: min ? `NPR ${min / 100000} to ${lakh(max)}` : `Under NPR ${lakh(max)}`, bikes: take(pool) });
   }
+
+  const premium = unseenFirst(priced.filter(v => v.price > PREMIUM_FROM), seen);
+  premium.forEach(v => shown.add(v.id));
 
   // The newest scooters and bikes: the rails that lead to the second hand scooter / bike pages.
   const scooters = take(newest.filter(v => v.type === 'scooter'));
@@ -92,7 +98,7 @@ export function buildRails(all: Vehicle[], seen: Seen = {}) {
   newest.filter(v => daysOld(v) <= 7).forEach(v => { if (!badges.has(v.id)) badges.set(v.id, 'Fresh Arrival'); });
   priced.filter(v => v.price <= BUDGET_CAP).slice(0, 3).forEach(v => { if (!badges.has(v.id)) badges.set(v.id, 'Lowest Price'); });
 
-  return { popular, bands, scooters, bikes, badges, total: list.length };
+  return { popular, bands, premium, scooters, bikes, badges, total: list.length };
 }
 
 /** "1,65,000" style, matching how prices are written elsewhere on the site. */
