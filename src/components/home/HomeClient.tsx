@@ -1,14 +1,15 @@
 
 "use client"
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import type { Vehicle } from '@/types/vehicle';
 import type { SiteSettings } from '@/lib/inventory-api';
 import { BrandGrid } from '@/components/home/BrandGrid';
 import { BikeSectionRail } from '@/components/home/BikeSectionRail';
-import { buildRails, formatNpr, BUDGET_CAP, UPPER_CAP } from '@/components/home/home-data';
+import { buildRails } from '@/components/home/home-data';
+import { seenBeforeThisVisit, type Seen } from '@/lib/seen-bikes';
 import { ServicesHero } from '@/components/home/ServicesHero';
 
 const elsewhere = [
@@ -18,7 +19,10 @@ const elsewhere = [
 
 export function HomeClient({ vehicles }: { vehicles: Vehicle[]; settings: SiteSettings }) {
   const inStock = useMemo(() => vehicles.filter(v => v.has_photos), [vehicles]);
-  const rails = useMemo(() => buildRails(inStock), [inStock]);
+  // Read after the page is on screen: the server does not know what this browser has seen
+  const [seen, setSeen] = useState<Seen | null>(null);
+  useEffect(() => setSeen(seenBeforeThisVisit()), []);
+  const rails = useMemo(() => buildRails(inStock, seen ?? {}), [inStock, seen]);
 
   return (
     <>
@@ -38,27 +42,25 @@ export function HomeClient({ vehicles }: { vehicles: Vehicle[]; settings: SiteSe
             viewAllLink="/inventory"
             withSearch
             priority
+            track={!!seen}
           />
-          <BikeSectionRail
-            title={`Budget deals: under ${formatNpr(BUDGET_CAP)}`}
-            subtitle="The most affordable bikes on the floor, cheapest first"
-            bikes={rails.budget}
-            badges={rails.badges}
-            viewAllLink="/inventory?sort=price-low"
-          />
-          <BikeSectionRail
-            title={`Budget deals: under ${formatNpr(UPPER_CAP)}`}
-            subtitle="Step up a little, cheapest first"
-            bikes={rails.budget2}
-            badges={rails.badges}
-            viewAllLink="/inventory?sort=price-low"
-          />
+          {rails.bands.map(band => (
+            <BikeSectionRail
+              key={band.max}
+              title={band.title}
+              bikes={band.bikes}
+              badges={rails.badges}
+              viewAllLink={`/inventory?${band.min ? `min=${band.min + 1}&` : ''}max=${band.max}&sort=price-low`}
+              track={!!seen}
+            />
+          ))}
           <BikeSectionRail
             title="Second hand scooters"
             subtitle="Inspected scooters on our showroom floor, newest first"
             bikes={rails.scooters}
             badges={rails.badges}
             viewAllLink="/second-hand-scooters-nepal"
+            track={!!seen}
           />
           <BikeSectionRail
             title="Second hand bikes"
@@ -66,6 +68,7 @@ export function HomeClient({ vehicles }: { vehicles: Vehicle[]; settings: SiteSe
             bikes={rails.bikes}
             badges={rails.badges}
             viewAllLink="/second-hand-bikes-nepal"
+            track={!!seen}
           />
         </>
       )}

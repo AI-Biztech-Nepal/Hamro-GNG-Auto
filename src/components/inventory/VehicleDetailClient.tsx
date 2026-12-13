@@ -21,6 +21,7 @@ import {
   type CarouselApi,
 } from "@/components/ui/carousel";
 import { useEffect, useRef, useState } from 'react';
+import { markSeen } from '@/lib/seen-bikes';
 
 const SLIDE_MS = 4500;
 
@@ -47,6 +48,8 @@ export function VehicleDetailClient({ vehicle }: { vehicle: Vehicle }) {
   const [stopped, setStopped] = useState(false); // visitor took over or pressed pause
   const [reducedMotion, setReducedMotion] = useState(true);
 
+  // opened here, so the home page leads with other bikes next time
+  useEffect(() => markSeen(vehicle.id), [vehicle.id]);
   useEffect(() => {
     if (!api) return;
     setCurrent(api.selectedScrollSnap());

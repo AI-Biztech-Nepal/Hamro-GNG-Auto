@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, ArrowRight, Search } from 'lucide-react';
 import type { Vehicle } from '@/types/vehicle';
 import { BikeCard } from '@/components/home/BikeCard';
 import type { Badge } from '@/components/home/home-data';
+import { markSeen } from '@/lib/seen-bikes';
 
 interface BikeSectionRailProps {
   title: string;
@@ -17,10 +18,12 @@ interface BikeSectionRailProps {
   priority?: boolean;
   /** Adds a round search button beside the title; it opens the inventory with its search box ready to type in. */
   withSearch?: boolean;
+  /** Remember the bikes of this row that come on screen as seen. */
+  track?: boolean;
 }
 
 /** A titled, sideways-scrolling row of bike cards, with arrows on larger screens. */
-export function BikeSectionRail({ title, subtitle, bikes, badges, viewAllLink, priority = false, withSearch = false }: BikeSectionRailProps) {
+export function BikeSectionRail({ title, subtitle, bikes, badges, viewAllLink, priority = false, withSearch = false, track = false }: BikeSectionRailProps) {
   const scroller = useRef<HTMLDivElement>(null);
   // Which arrows make sense: none to the left at the start of the row, none to the right at its end.
   const [edge, setEdge] = useState({ atStart: true, atEnd: false });
@@ -34,6 +37,21 @@ export function BikeSectionRail({ title, subtitle, bikes, badges, viewAllLink, p
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, [measure, bikes.length]);
+  // Back to the start when the order changes, and note which cards the visitor actually gets to see
+  const order = bikes.map(b => b.id).join();
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollTo({ left: 0, behavior: 'instant' });
+    if (!track) return;
+    const watch = new IntersectionObserver(entries => entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      markSeen((e.target as HTMLElement).dataset.bike!);
+      watch.unobserve(e.target);
+    }), { threshold: 0.6 });
+    el.querySelectorAll('[data-bike]').forEach(card => watch.observe(card));
+    return () => watch.disconnect();
+  }, [order, track]);
   if (!bikes.length) return null;
 
   const scroll = (dir: 'left' | 'right') =>
@@ -66,7 +84,7 @@ export function BikeSectionRail({ title, subtitle, bikes, badges, viewAllLink, p
       <div className="group/rail relative">
         <div ref={scroller} onScroll={measure} className="-mx-4 flex snap-x gap-4 overflow-x-auto scroll-smooth px-4 pb-3 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {bikes.map((bike, i) => (
-            <div key={bike.id} className="w-[275px] shrink-0 snap-start md:w-[290px] lg:w-[calc((100%-3rem)/4)]">
+            <div key={bike.id} data-bike={bike.id} className="w-[275px] shrink-0 snap-start md:w-[290px] lg:w-[calc((100%-3rem)/4)]">
               <BikeCard vehicle={bike} badge={badges.get(bike.id)} isPriority={priority && i < 4} />
             </div>
           ))}

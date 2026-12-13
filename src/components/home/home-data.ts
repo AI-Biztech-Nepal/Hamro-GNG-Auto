@@ -1,4 +1,5 @@
 import type { Vehicle } from '@/types/vehicle';
+import { unseenFirst, type Seen } from '@/lib/seen-bikes';
 
 /** Quick filters above the rails. Each one narrows every rail on the page at once. */
 export const FILTERS = [
@@ -13,7 +14,7 @@ export const FILTERS = [
 
 export type FilterId = (typeof FILTERS)[number]['id'];
 
-/** The "budget deals" rail shows bikes at or under this price. */
+/** The first price row, and the "under 1 lakh" filter, hold bikes at or under this price. */
 export const BUDGET_CAP = 100000;
 export const MID_CAP = 150000;
 export const UPPER_CAP = 200000;
@@ -37,59 +38,61 @@ export type Badge = 'Most Viewed' | 'Lowest Price' | 'Fresh Arrival';
 
 const newestFirst = (a: Vehicle, b: Vehicle) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
 
-/**
- * The three rails, built from the real stock. Only vehicles with a photo appear (photoless ones
- * are kept off the homepage until staff add one).
- *  - Most popular: ranked by how often each bike's page was opened in the last 30 days, taken from
- *    the same visit data as the admin Visits page. Bikes nobody has opened yet are left out.
- *  - Budget deals: everything at or under BUDGET_CAP, cheapest first.
- *  - Fresh arrivals: the most recently added.
- */
-/** How long a bike stays under Fresh arrivals. */
+/** The first price row ends here; each row after it covers the next BAND_STEP. */
+export const BAND_STEP = 50000;
+const RAIL_SIZE = 12;
+/** How long a bike counts as a fresh arrival. */
 export const FRESH_DAYS = 30;
 
-export function buildRails(all: Vehicle[]) {
+const lakh = (n: number) => `${n / 100000} lakh`;
+
+export type Band = { min: number; max: number; title: string; bikes: Vehicle[] };
+
+/**
+ * The home page rows, built from the real stock. Only vehicles with a photo appear (photoless ones are kept off the
+ * homepage until staff add one).
+ *  - Most popular: ranked by how often each bike's page was opened in the last 30 days.
+ *  - Price rows: under 1 lakh, then 1 to 1.5 lakh, 1.5 to 2 lakh and so on. A bike is in one of them only.
+ *  - Scooters and bikes: newest first.
+ * In every row the bikes this visitor has not been shown yet come first (`seen`), and a bike already in a row above
+ * is left out of the ones below, unless that would empty the row.
+ */
+export function buildRails(all: Vehicle[], seen: Seen = {}) {
   const list = all.filter(v => v.has_photos && v.status !== 'sold');
+  const newest = [...list].sort(newestFirst);
+  const priced = list.filter(v => v.price > 0).sort((a, b) => a.price - b.price);
 
-  const popular = list
+  const shown = new Set<string>();
+  const take = (pool: Vehicle[]) => {
+    const others = pool.filter(v => !shown.has(v.id));
+    const row = unseenFirst(others.length ? others : pool, seen).slice(0, RAIL_SIZE);
+    row.forEach(v => shown.add(v.id));
+    return row;
+  };
+
+  const viewed = list
     .filter(v => (v.view_count ?? 0) > 0)
-    .sort((a, b) => (b.view_count ?? 0) - (a.view_count ?? 0) || newestFirst(a, b))
-    .slice(0, 12);
+    .sort((a, b) => (b.view_count ?? 0) - (a.view_count ?? 0) || newestFirst(a, b));
+  const popular = take(viewed);
 
-  const budget = list
-    .filter(v => v.price > 0 && v.price <= BUDGET_CAP)
-    .sort((a, b) => a.price - b.price)
-    .slice(0, 12);
-
-  // A bike counts as a fresh arrival for its first month, then moves on to Available stock.
-  const budgetMid = list
-    .filter(v => v.price > BUDGET_CAP && v.price <= MID_CAP)
-    .sort((a, b) => a.price - b.price)
-    .slice(0, 12);
-
-  const budgetUpper = list
-    .filter(v => v.price > MID_CAP && v.price <= UPPER_CAP)
-    .sort((a, b) => a.price - b.price)
-    .slice(0, 12);
-
-  const fresh = list.filter(v => daysOld(v) <= FRESH_DAYS).sort(newestFirst).slice(0, 12);
-
-  // Everything at or under UPPER_CAP (so it includes the cheaper bikes too), cheapest first.
-  const budget2 = list
-    .filter(v => v.price > 0 && v.price <= UPPER_CAP)
-    .sort((a, b) => a.price - b.price)
-    .slice(0, 12);
+  const bands: Band[] = [];
+  const top = priced.length ? priced[priced.length - 1].price : 0;
+  for (let min = 0, max = BUDGET_CAP; min < top; min = max, max += BAND_STEP) {
+    const pool = priced.filter(v => v.price > min && v.price <= max);
+    if (!pool.length) continue;
+    bands.push({ min, max, title: min ? `NPR ${min / 100000} to ${lakh(max)}` : `Under NPR ${lakh(max)}`, bikes: take(pool) });
+  }
 
   // The newest scooters and bikes: the rails that lead to the second hand scooter / bike pages.
-  const scooters = list.filter(v => v.type === 'scooter').sort(newestFirst).slice(0, 12);
-  const bikes = list.filter(v => v.type === 'bike').sort(newestFirst).slice(0, 12);
+  const scooters = take(newest.filter(v => v.type === 'scooter'));
+  const bikes = take(newest.filter(v => v.type === 'bike'));
 
   const badges = new Map<string, Badge>();
-  popular.slice(0, 3).forEach(v => badges.set(v.id, 'Most Viewed'));
-  fresh.filter(v => daysOld(v) <= 7).forEach(v => { if (!badges.has(v.id)) badges.set(v.id, 'Fresh Arrival'); });
-  budget.slice(0, 3).forEach(v => { if (!badges.has(v.id)) badges.set(v.id, 'Lowest Price'); });
+  viewed.slice(0, 3).forEach(v => badges.set(v.id, 'Most Viewed'));
+  newest.filter(v => daysOld(v) <= 7).forEach(v => { if (!badges.has(v.id)) badges.set(v.id, 'Fresh Arrival'); });
+  priced.filter(v => v.price <= BUDGET_CAP).slice(0, 3).forEach(v => { if (!badges.has(v.id)) badges.set(v.id, 'Lowest Price'); });
 
-  return { popular, budget, budgetMid, budgetUpper, budget2, fresh, scooters, bikes, badges, total: list.length };
+  return { popular, bands, scooters, bikes, badges, total: list.length };
 }
 
 /** "1,65,000" style, matching how prices are written elsewhere on the site. */
