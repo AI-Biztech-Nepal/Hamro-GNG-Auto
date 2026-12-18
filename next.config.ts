@@ -17,6 +17,17 @@ const nextConfig: NextConfig = {
     HANUMAN_URL: process.env.HANUMAN_URL ?? '',
     HANUMAN_WEB_KEY: process.env.HANUMAN_WEB_KEY ?? '',
   },
+  // The old domain hamrogng.com.np served a full duplicate of the site; send it (and www) to the main domain, path kept.
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: '(www\\.)?hamrogng\\.com\\.np' }],
+        destination: 'https://hamroauto.com.np/:path*',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     // shortcut: no Content-Security-Policy yet (GA, maps, inline JSON-LD need a tested allow-list), add one after testing.
     return [{ source: '/:path*', headers: securityHeaders }];
