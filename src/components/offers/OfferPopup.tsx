@@ -84,7 +84,7 @@ export function OfferPopup() {
             src={POSTER}
             alt="Hamro G&G Auto Enterprises: our inventory, a wide range of second-hand bikes and scooters under one roof. Quality checked, repair and maintenance, engine warranty."
             fill
-            sizes="(max-width: 768px) 94vw, 820px"
+            sizes="94vw"
             className="object-fill"
           />
           <button
