@@ -11,6 +11,7 @@ import { BikeSectionRail } from '@/components/home/BikeSectionRail';
 import { buildRails, PREMIUM_FROM } from '@/components/home/home-data';
 import { seenBeforeThisVisit, type Seen } from '@/lib/seen-bikes';
 import { ServicesHero } from '@/components/home/ServicesHero';
+import { KeepScrolling } from '@/components/home/KeepScrolling';
 
 const elsewhere = [
   { title: 'Service your bike', body: 'Same-day general servicing and repairs for every major brand.', href: '/book-service' },
@@ -103,6 +104,9 @@ export function HomeClient({ vehicles }: { vehicles: Vehicle[]; settings: SiteSe
           </Link>
         ))}
       </section>
+
+      {/* Last on the page: the showroom without an end */}
+      <KeepScrolling bikes={inStock.filter(v => v.status !== 'sold')} badges={rails.badges} />
     </div>
     </>
   );
