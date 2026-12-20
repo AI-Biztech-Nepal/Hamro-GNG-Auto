@@ -24,6 +24,11 @@ export function HomeClient({ vehicles }: { vehicles: Vehicle[]; settings: SiteSe
   const [seen, setSeen] = useState<Seen | null>(null);
   useEffect(() => setSeen(seenBeforeThisVisit()), []);
   const rails = useMemo(() => buildRails(inStock, seen ?? {}), [inStock, seen]);
+  const available = useMemo(() => inStock.filter(v => v.status !== 'sold'), [inStock]);
+  const above = useMemo(
+    () => new Set([rails.popular, ...rails.bands.map(b => b.bikes), rails.premium, rails.scooters, rails.bikes].flat().map(v => v.id)),
+    [rails],
+  );
 
   return (
     <>
@@ -106,7 +111,7 @@ export function HomeClient({ vehicles }: { vehicles: Vehicle[]; settings: SiteSe
       </section>
 
       {/* Last on the page: the showroom without an end */}
-      <KeepScrolling bikes={inStock.filter(v => v.status !== 'sold')} badges={rails.badges} />
+      <KeepScrolling bikes={available} above={above} badges={rails.badges} />
     </div>
     </>
   );
