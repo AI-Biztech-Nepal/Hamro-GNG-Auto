@@ -493,7 +493,7 @@ export function HanumanChat() {
                      w-[min(calc(100vw-2rem),340px)] h-[min(56dvh,460px)] sm:h-[min(600px,calc(100dvh-6.5rem))] sm:w-[380px]"
         >
           <header className="flex items-center gap-3 bg-primary px-4 py-3 text-primary-foreground">
-            <img src="/hanuman.png" alt="" className="h-9 w-9 rounded-full bg-white object-cover" />
+            <img src="/hanuman-112.png" alt="" className="h-9 w-9 rounded-full bg-white object-cover" />
             <div className="min-w-0 flex-1">
               <p className="font-semibold leading-tight">Hanuman</p>
               <p className="text-xs opacity-80">{TENANT.chatSubtitle}</p>
@@ -520,7 +520,7 @@ export function HanumanChat() {
                             <img src={c.image_url} alt={c.title} loading="lazy" className="h-32 w-full object-cover" />
                           ) : (
                             <div className="flex h-32 w-full items-center justify-center bg-muted">
-                              <img src="/logo.png" alt="" className="h-12 opacity-40" />
+                              <img src="/logo-280.png" alt="" className="h-12 opacity-40" />
                             </div>
                           )}
                           <div className="p-2.5 pb-1">
@@ -668,7 +668,7 @@ export function HanumanChat() {
           <X className="h-7 w-7 text-primary-foreground" />
         ) : (
           <>
-            <img src="/hanuman.png" alt="Hanuman" className="h-14 w-14 rounded-full bg-white object-cover" />
+            <img src="/hanuman-112.png" alt="Hanuman" className="h-14 w-14 rounded-full bg-white object-cover" />
             <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 ring-2 ring-background">
               <MessageCircle className="h-3 w-3 text-white" />
             </span>

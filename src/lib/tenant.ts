@@ -56,7 +56,7 @@ const HAMRO: Tenant = {
   mapsLink: 'https://maps.app.goo.gl/HVmWQXMgEefpc5rP7',
   googlePlaceId: 'ChIJcRmLdk4b6zkRI2pToermlUw',
   facebook: 'https://www.facebook.com/hamrogngauto',
-  logoUrl: '/logo.png',
+  logoUrl: '/logo-280.png',
   heroUrl: 'https://images.unsplash.com/photo-1622185135505-2d795003994a?q=80&w=1470&auto=format&fit=crop',
   inventoryApi: 'https://api.hamroauto.com.np',
   hanumanSite: 'hamroauto.com.np',

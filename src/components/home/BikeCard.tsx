@@ -140,7 +140,7 @@ export function BikeCard({ vehicle, badge, isPriority = false, keepRatio = false
               onClick={() => window.dispatchEvent(new CustomEvent('hanuman:ask', { detail: { id: vehicle.id, title: vehicle.title } }))}
               className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-background text-sm font-bold text-foreground shadow-sm transition-colors hover:border-brand hover:text-brand"
             >
-              <img src="/hanuman.png" alt="" loading="lazy" className="h-6 w-6 rounded-full bg-white object-cover" /> Ask Hanuman
+              <img src="/hanuman-112.png" alt="" loading="lazy" className="h-6 w-6 rounded-full bg-white object-cover" /> Ask Hanuman
             </button>
           )}
           {!isSold && (

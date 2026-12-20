@@ -273,7 +273,7 @@ export function VehicleDetailClient({ vehicle }: { vehicle: Vehicle }) {
                   window.dispatchEvent(new CustomEvent('hanuman:ask', { detail: { id: vehicle.id, title: vehicle.title } }))
                 }
               >
-                <img src="/hanuman.png" alt="" className="h-7 w-7 rounded-full bg-white object-cover" />
+                <img src="/hanuman-112.png" alt="" className="h-7 w-7 rounded-full bg-white object-cover" />
                 Ask Hanuman about this bike
               </Button>
             </div>

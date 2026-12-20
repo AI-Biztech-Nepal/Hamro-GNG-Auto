@@ -23,6 +23,8 @@ export function Footer({ settings }: { settings: SiteSettings }) {
             <img
               src={logoImage}
               alt="Hamro G&G Auto Enterprises"
+              width={620}
+              height={398}
               className="h-14 w-auto object-contain"
               loading="lazy"
             />

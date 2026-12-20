@@ -53,6 +53,8 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
             <img
               src={logoImage}
               alt="Hamro G&G Auto Enterprises"
+              width={620}
+              height={398}
               className="h-14 md:h-16 w-auto object-contain"
               loading="eager"
               fetchPriority="high"

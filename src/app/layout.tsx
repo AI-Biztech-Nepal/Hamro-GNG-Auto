@@ -144,7 +144,7 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://picsum.photos" />
 
         {/* Preload the brand mark shown in the header */}
-        <link rel="preload" as="image" href="/logo.png" fetchPriority="high" />
+        <link rel="preload" as="image" href="/logo-280.png" fetchPriority="high" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g, '\\u003c') }}
